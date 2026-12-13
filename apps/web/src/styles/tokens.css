@@ -78,23 +78,33 @@
   --mark: oklch(0.5 0.2 266);
   --mark-wash: color-mix(in oklch, var(--mark) 12%, transparent);
   --mark-held: color-mix(in oklch, var(--mark) 34%, transparent);
+  /*
+   * **A Mark nobody is pointing at**: the ultramarine at half, as a thin ring with nothing in it.
+   * The factory printed a number and no blue circle, and a sheet carrying eighty full rings was
+   * a sheet of rings with a drawing behind it. At rest a ring only says "there is something to
+   * point at here"; the full ring and its wash are what a circle wears once it is pointed at,
+   * asked about or being read. Like `mark-receded` it is deliberately under the 3:1 bar: it is a
+   * hint, and what it hints at — the number — is printed in ink at full contrast inside it.
+   * Stronger than `mark-receded`, so a circle that has receded is still plainly fainter than one
+   * that has not.
+   */
+  --mark-quiet: color-mix(in oklch, var(--mark) 50%, transparent);
   /* What sits on a Mark's own colour, as a chip naming the Position being read: paper white,
      at the same 6.3:1 the Mark has on paper. */
   --mark-contrast: oklch(1 0 0);
   /*
    * A circle that is **not** in the Sub-assembly a member asked to see — the fourth weight the
-   * Mark has, and the only one that is deliberately below the 3:1 bar every other non-text
-   * mark clears (1.6:1 on paper, measured). It is the navigator's scrim applied to circles rather
+   * Mark has, and with `mark-quiet` one of the two that are deliberately below the 3:1 bar every
+   * other non-text mark clears (1.6:1 on paper, measured). It is the navigator's scrim applied to circles rather
    * than to the sheet: what recedes is what the member has just said they are not asking about,
    * it is still there, still hittable at its full touch size, and one press brings it back.
    */
   --mark-receded: color-mix(in oklch, var(--mark) 30%, transparent);
   /*
-   * A typed disc while an Editor places or moves Marks (issue #250): paper at a third, so the
-   * factory's print shows through it and a ring can be aimed at the digits underneath. Paper's
-   * companion, and like paper not themed.
+   * What a sheet is printed in, for a number typed on one before its own ink has been read off the
+   * scan (issue #250). Paper's companion, and like paper not themed: 14.6:1 on paper white.
    */
-  --paper-see-through: color-mix(in oklch, var(--paper) 35%, transparent);
+  --paper-ink: oklch(0.279 0.015 257);
   /*
    * Inside a Sub-assembly's outline (issue #113): the Mark's ultramarine at a tenth, lighter than the
    * wash in a circle, because an outline can cover a quarter of a sheet and the factory's print
@@ -385,6 +395,14 @@
    */
   --width-part-panel: 28rem;
   /*
+   * **How wide a page is**: what a line of text and a table are read at, and the same as the
+   * chrome above it. **And how wide the one page is whose subject is a picture**: a drawing and
+   * its facing page take the window, up to where a sheet would be larger than anybody sits back
+   * from.
+   */
+  --width-page: 72rem;
+  --width-page-wide: 120rem;
+  /*
    * **A Proposal's conversation, beside the page it is about** (issue #152). Narrower than the
    * facing page, because the page is what is being talked about and has to stay readable; below
    * `sm` the conversation takes the screen instead.
@@ -408,6 +426,12 @@
    * -------------------------------------------------------------------- */
   --spacing-control: 2.75rem;
   --spacing-control-lg: 3.25rem;
+  /*
+   * How tall one cell of a sheet's table of numbers is **under a pointer**, and nothing else is:
+   * the floor above is for a hand, and a table of two hundred numbers at that size is a screen of
+   * its own. Under a thumb a cell is `control` like everything else.
+   */
+  --spacing-control-compact: 2rem;
   --spacing-gutter: 1.5rem;
   --spacing-measure: 34rem;
   /*

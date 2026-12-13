@@ -1,5 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { markFor, openADrawingOfYourOwn, openFirstDrawing } from './support/archive.js';
+import {
+  drawingOf,
+  expectTheSheetIsDrawn,
+  markFor,
+  openADrawingOfYourOwn,
+  openFirstDrawing,
+} from './support/archive.js';
 
 /**
  * **The card a Mark shows on a pointer** (issue #35): what is at a number, read without
@@ -36,6 +42,32 @@ test.describe('the card for a Mark', () => {
 
     await page.mouse.move(0, 0);
     await expect(card).toHaveCount(0);
+  });
+
+  test('finds its circle a quiet ring, and leaves it the full one while it is pointed at', async ({
+    page,
+  }) => {
+    await openFirstDrawing(page);
+    const mark = markFor(page, '1').first();
+    const ring = () =>
+      mark.evaluate((element) => {
+        const style = getComputedStyle(element, '::before');
+        return { colour: style.borderTopColor, inside: style.backgroundColor };
+      });
+    const transparent = 'rgba(0, 0, 0, 0)';
+
+    // At rest: a ring at part of the Mark's colour, and nothing inside it but the print.
+    await page.mouse.move(0, 0);
+    const resting = await ring();
+    expect(resting.inside).toBe(transparent);
+
+    await mark.hover();
+    await expect(cardOf(page)).toBeVisible();
+    await expect.poll(async () => (await ring()).inside).not.toBe(transparent);
+    expect((await ring()).colour).not.toBe(resting.colour);
+
+    await page.mouse.move(0, 0);
+    await expect.poll(async () => (await ring()).inside).toBe(transparent);
   });
 
   test('is beside the drawing, never over it', async ({ page }) => {
@@ -99,6 +131,53 @@ test.describe('the card for a Mark', () => {
     await expect(page.getByTestId('selected-position')).toHaveCount(0);
     // The circle is described by the card, wherever the card is.
     await expect(markFor(page, '1').first()).toHaveAttribute('aria-describedby', 'mark-card');
+  });
+
+  test('stays with the keyboard’s circle while the pointer only lies on another', async ({
+    page,
+  }) => {
+    await openFirstDrawing(page);
+    // The pointer is left where a circle 2 is going to be, on the page before: the drawing then
+    // arrives under a pointer that never moved on to it, as it does for a member who clicked a
+    // drawing's plate and took the hand off the mouse.
+    const two = await markFor(page, '2').last().boundingBox();
+    expect(two).not.toBeNull();
+    await page.goBack();
+    const plate = page.getByTestId('tavola-plate').first();
+    await expect(plate).toBeVisible();
+    await page.mouse.move(two!.x + two!.width / 2, two!.y + two!.height / 2);
+    await plate.press('Enter');
+    await expectTheSheetIsDrawn(drawingOf(page));
+    /** The number of the circle the browser has under the pointer, once it has looked. */
+    const under = () =>
+      page.evaluate(
+        () => document.querySelector<HTMLElement>('.drawing-mark:hover')?.dataset.position ?? null,
+      );
+    await expect.poll(under).toBe('2');
+    const lyingOnIt = await page.evaluate(() => window.scrollY);
+    const scrollTo = (top: number) =>
+      page.evaluate((to) => window.scrollTo({ top: to, behavior: 'instant' }), top);
+
+    await markFor(page, '1').first().focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    const number = page.getByTestId('mark-card-number');
+    await expect(number).toHaveText('1');
+
+    // The page moves and the pointer does not: the circle leaves it, and comes back under it.
+    await scrollTo(lyingOnIt + 80);
+    await expect.poll(under).toBeNull();
+    await expect(number).toHaveText('1');
+    await scrollTo(lyingOnIt);
+    await expect.poll(under).toBe('2');
+    await expect(number).toHaveText('1');
+    await expect(markFor(page, '1').first()).toHaveAttribute('aria-describedby', 'mark-card');
+
+    // A pointer that does move takes the card, and gives it back to the keyboard's circle.
+    await markFor(page, '3').first().hover();
+    await expect(number).toHaveText('3');
+    await page.mouse.move(0, 0);
+    await expect(number).toHaveText('1');
   });
 
   test('never hides anything a click does not also show', async ({ page }) => {

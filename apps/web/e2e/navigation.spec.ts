@@ -140,6 +140,34 @@ test.describe('working from the text', () => {
       await lineFor(page, '5').evaluate((element) => getComputedStyle(element).borderLeftStyle),
     ).toBe('dashed');
   });
+
+  /**
+   * The table of every number under the drawing is the same numbers with the words taken away,
+   * and the words are still one pointer's rest away: what sits at a number, or that nothing does.
+   * The one mark in it that needs saying is said beside the mark itself.
+   */
+  test('a number in the table under the drawing says what sits at it', async ({ page }) => {
+    await openFirstDrawing(page);
+    const cell = (number: string) =>
+      page.locator(`[data-testid="position-chip"][data-position="${number}"]`);
+
+    await expect(cell('1')).toHaveAttribute('title', /^1 — Front brake caliper, early/);
+    await expect(cell('4')).toHaveAttribute('title', '4 — Nothing recorded yet');
+
+    // 5 is listed and not drawn, so the table wears the broken rule and says what it means.
+    expect(await cell('5').evaluate((element) => getComputedStyle(element).borderStyle)).toBe(
+      'dashed',
+    );
+    await expect(page.getByTestId('number-key')).toHaveText(
+      'Listed by the catalog, but not on the drawing',
+    );
+
+    // Every cell is one column wide, so the numbers stand in columns like a printed index.
+    const widths = await page
+      .getByTestId('position-chip')
+      .evaluateAll((cells) => cells.map((one) => Math.round(one.getBoundingClientRect().width)));
+    expect(new Set(widths).size).toBe(1);
+  });
 });
 
 test.describe('going straight to a number', () => {
@@ -333,7 +361,17 @@ test.describe('reading from the drawing', () => {
 
   /** A member partway down the list, with that row in the middle of the window. */
   async function partWayDown(page: Page, number: string): Promise<void> {
-    await lineFor(page, number).evaluate((row) => row.scrollIntoView({ block: 'center' }));
+    await lineFor(page, number).evaluate((row) => {
+      // Beside the drawing the parts scroll in a pane of their own, and the page stays put.
+      const pane = row.closest<HTMLElement>('.facing-page');
+      if (pane && getComputedStyle(pane).overflowY === 'auto') {
+        const within = pane.getBoundingClientRect();
+        const box = row.getBoundingClientRect();
+        pane.scrollBy({ top: box.top + box.height / 2 - (within.top + within.height / 2) });
+      } else {
+        row.scrollIntoView({ block: 'center' });
+      }
+    });
     await aFrameLater(page);
   }
 

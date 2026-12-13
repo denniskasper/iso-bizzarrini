@@ -15,11 +15,17 @@ export function Field({
   mono = false,
   suggestions,
   beside,
+  labelBeside = false,
   className,
   ...props
 }: ComponentProps<'input'> & {
   label: string;
   hint?: ReactNode;
+  /**
+   * The label on the box's own line from `lg` up, where the field heads a column that is short
+   * of height and long enough in width for both. Still a label, and still always there.
+   */
+  labelBeside?: boolean;
   /**
    * Printed beside the box, on its line, and never part of what is typed — a Specification's
    * Unit, which is read from its name and so is something an Editor can see but not choose.
@@ -39,11 +45,17 @@ export function Field({
   const listId = suggestions && suggestions.length > 0 ? `${id}-list` : undefined;
 
   return (
-    <div className={cn('flex flex-col gap-2', className)}>
-      <label htmlFor={id} className="label">
+    <div
+      className={cn(
+        'flex flex-col gap-2',
+        labelBeside && 'lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-4',
+        className,
+      )}
+    >
+      <label htmlFor={id} className={cn('label', labelBeside && 'lg:shrink-0')}>
         {label}
       </label>
-      <div className="flex items-center gap-3">
+      <div className={cn('flex items-center gap-3', labelBeside && 'lg:min-w-0 lg:flex-1')}>
         <input
           id={id}
           aria-describedby={hintId}
@@ -66,7 +78,7 @@ export function Field({
         </datalist>
       )}
       {hint && (
-        <p id={hintId} className="text-xs text-pretty text-faint">
+        <p id={hintId} className={cn('text-xs text-pretty text-faint', labelBeside && 'lg:w-full')}>
           {hint}
         </p>
       )}

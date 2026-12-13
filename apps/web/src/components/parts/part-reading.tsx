@@ -126,24 +126,29 @@ function Reading({
       className="animate-rise"
       data-testid="part-reading"
     >
-      <div className="flex items-center justify-between gap-4">
+      {/* One line: what this is, the number, and the link to it. The head of the reading is
+          kept short so that what sits at the number is on the screen without scrolling to it,
+          on a laptop where the reading has half a column to itself. */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <h2 id="position" className="label">
           Position
         </h2>
-        <CopyLink />
+        {/*
+         * The number on the Mark's own blue, which the visual language sanctions for a Mark **and
+         * the Position it belongs to wherever else that Position appears**. The circle on the
+         * sheet and this number are one thing being pointed at, and colouring them differently
+         * would leave a member to work out that they are the same.
+         */}
+        <p
+          className="tabular w-fit rounded-md bg-mark px-3 py-1 text-4xl text-mark-contrast"
+          data-testid="selected-position"
+        >
+          {position.number}
+        </p>
+        <span className="ml-auto">
+          <CopyLink />
+        </span>
       </div>
-      {/*
-       * The number on the Mark's own blue, which the visual language sanctions for a Mark **and the
-       * Position it belongs to wherever else that Position appears**. The circle on the sheet and
-       * this number are one thing being pointed at, and colouring them differently would leave a
-       * member to work out that they are the same.
-       */}
-      <p
-        className="tabular mt-2 w-fit rounded-md bg-mark px-3 py-1 text-4xl text-mark-contrast"
-        data-testid="selected-position"
-      >
-        {position.number}
-      </p>
 
       {/* Which car and which sheet: a member who has followed a link here has not seen the page
           header, and one who is deep in a drawing should never have to scroll up to check. */}

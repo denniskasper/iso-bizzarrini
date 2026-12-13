@@ -19,6 +19,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { account, isAdministrator, isEditor, mayRead, signedIn } = useSession();
   const waiting = useWaitingCount();
   const chrome = useChromeHeight();
+  /**
+   * **An Administrator who may also propose has the longest row there is**: eight ways out, a
+   * name, a way to sign out and the theme. At a desk that is 70px more than the page is wide, and
+   * the whole row dropped under the wordmark, costing every drawing a row of its height. So at a
+   * desk it is set closer: the same entries at the same height, with less air between them, and
+   * the name given a little less room before it is cut short. A phone's row wraps as it did.
+   */
+  const crowded = isAdministrator && account?.mayPropose === true;
+  const link = cn(chromeLink, crowded && 'lg:min-w-control lg:justify-center lg:px-2');
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface">
@@ -62,6 +71,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div
               className={cn(
                 'ml-auto flex items-center gap-1',
+                crowded && 'lg:gap-0',
                 // Anybody else's links keep their width, and the Club's wordmark gives way to them.
                 isAdministrator || account?.mayPropose ? 'flex-wrap justify-end' : 'shrink-0',
               )}
@@ -78,7 +88,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 screen they are already on reads as a fault rather than as a refusal.
               */}
               {mayRead && (
-                <Link to="/search" className={chromeLink}>
+                <Link to="/search" className={link}>
                   Search
                 </Link>
               )}
@@ -93,7 +103,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 the number simply not being there.
               */}
               {isEditor && mayRead && (
-                <Link to="/review" className={chromeLink} data-testid="review-link">
+                <Link to="/review" className={link} data-testid="review-link">
                   Review
                   {waiting > 0 && (
                     <span className="tabular ml-2 text-text" data-testid="waiting-count">
@@ -111,16 +121,16 @@ export function AppShell({ children }: { children: ReactNode }) {
               */}
               {isAdministrator && (
                 <>
-                  <Link to="/roster" className={chromeLink}>
+                  <Link to="/roster" className={link}>
                     Roster
                   </Link>
-                  <Link to="/club" className={chromeLink}>
+                  <Link to="/club" className={link}>
                     Club
                   </Link>
-                  <Link to="/readings" className={chromeLink}>
+                  <Link to="/readings" className={link}>
                     Readings
                   </Link>
-                  <Link to="/spending" className={chromeLink} data-testid="spending-link">
+                  <Link to="/spending" className={link} data-testid="spending-link">
                     Spending
                   </Link>
                 </>
@@ -131,20 +141,22 @@ export function AppShell({ children }: { children: ReactNode }) {
                   each page's own one action, and this is a way out of it. */}
               {account?.mayPropose && (
                 <>
-                  <Link to="/proposals" className={chromeLink} data-testid="proposals-link">
+                  <Link to="/proposals" className={link} data-testid="proposals-link">
                     Proposals
                   </Link>
-                  <Propose className={chromeLink} />
+                  <Propose className={link} />
                 </>
               )}
-              <SessionControl />
+              <SessionControl close={crowded} />
               <ThemeToggle />
             </div>
           </div>
         </header>
       </div>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-gutter pt-10 pb-16 sm:pt-14 sm:pb-24">
+      {/* `page-frame`: as wide as every page is read at, and the whole window for a drawing and
+          its facing page — the one screen whose subject is a picture. */}
+      <main className="page-frame mx-auto w-full flex-1 px-gutter pt-10 pb-16 sm:pt-14 sm:pb-24">
         {children}
       </main>
 

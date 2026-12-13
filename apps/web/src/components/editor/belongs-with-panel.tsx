@@ -116,9 +116,16 @@ export function BelongsWithPanel({
 
   return (
     <section aria-labelledby="belongs-with" className="editor-panel registration-mark animate-rise">
-      <h2 id="belongs-with" className="label">
-        What goes with <span className="tabular">{position.number}</span>
+      <h2 id="belongs-with" className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xl">
+        Record what goes with
+        <span className="tabular rounded-sm bg-mark px-2 text-mark-contrast">
+          {position.number}
+        </span>
       </h2>
+      <p className="mt-2 max-w-measure text-sm text-pretty text-muted">
+        The numbers that come apart with this one, and the one it works against. A member reading
+        this number is shown both beside the drawing.
+      </p>
 
       <div className="mt-8 grid gap-10 sm:grid-cols-2">
         <section className="flex flex-col gap-4">

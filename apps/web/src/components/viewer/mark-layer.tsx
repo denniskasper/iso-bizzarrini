@@ -9,6 +9,7 @@ import {
 } from 'react';
 import type { Mark, MarkPoint, Position } from '@/lib/api';
 import { MARK_CARD_ID } from './mark-card';
+import { useSheetPaper } from './sheet-paper';
 import { fraction } from './viewport';
 
 /**
@@ -19,11 +20,17 @@ import { fraction } from './viewport';
  * would cover the very number a member is trying to read. It is the Mark's own ultramarine,
  * chosen for a scan's paper and never the accent (ADR 0020).
  *
- * **Except where the print has nothing to read** (issue #234): an Illegible Mark is a paper-white
- * disc with its Position's number typed inside, because the smudge it covers is no help to
- * anyone. The digits come from the Position, so they are always the number the Mark is on.
+ * **Except where the print has nothing to read** (issue #234): an Illegible Mark is a disc with
+ * its Position's number typed inside, because the smudge it covers is no help to anyone. The
+ * digits come from the Position, so they are always the number the Mark is on.
  * **And on every Mark of a Tavola with Typed numbers** (issue #250), whose factory numbers run
  * sideways to the drawing: the same disc, typed upright, so nobody has to turn their head.
+ *
+ * **A typed number looks like the print it stands in for.** The disc is the sheet's own paper,
+ * read off the scan round the Mark, and the digits are the sheet's own ink, as heavy and as large
+ * as the factory's, inside the same ring and under the same wash every other circle wears. A
+ * sheet with Typed numbers is the same sheet, and switching them on changes which way up the
+ * numbers are and nothing else about how it looks.
  *
  * **The layer knows nothing about zoom.** It positions every circle as a percentage of the
  * drawing, inside the drawing's own coordinate space, so the single transform that pans and
@@ -46,6 +53,25 @@ interface Held {
   x: number;
   y: number;
   moved: boolean;
+}
+
+/**
+ * Where the pointer last was by its own account, anywhere on the page.
+ *
+ * A browser tells a circle the pointer has arrived whenever the page moves under a pointer that
+ * is lying still — a scroll, or a new page drawn where the last one was clicked. That is the page
+ * arriving at the pointer, and it has the pointer's last place to the pixel; a hand that moved
+ * has a new one. `pointerenter` comes before the `pointermove` of the same movement, so what is
+ * here when a circle is entered is still where the pointer was before.
+ */
+const pointerWas = { x: Number.NaN, y: Number.NaN };
+if (typeof window !== 'undefined') {
+  const remember = (event: globalThis.PointerEvent) => {
+    pointerWas.x = event.clientX;
+    pointerWas.y = event.clientY;
+  };
+  window.addEventListener('pointermove', remember, { capture: true, passive: true });
+  window.addEventListener('pointerdown', remember, { capture: true, passive: true });
 }
 
 export interface MarkLayerProps {
@@ -114,6 +140,13 @@ export interface MarkLayerProps {
    * aimed at the printed digits underneath it. Solid again for reading.
    */
   seeThrough?: boolean;
+  /**
+   * The scan's thumbnail, which a typed disc takes its paper and its ink from. Without one, or
+   * until it has been read, a disc is plain paper white.
+   */
+  paperFrom?: string | null;
+  /** The scan as the viewer shows it, which the ink of a typed number is read off. */
+  inkFrom?: string | null;
 }
 
 export function MarkLayer({
@@ -129,8 +162,14 @@ export function MarkLayer({
   quiet = false,
   typed = false,
   seeThrough = false,
+  paperFrom = null,
+  inkFrom = null,
 }: MarkLayerProps) {
   const layerRef = useRef<HTMLDivElement>(null);
+  // Read only for a sheet that has a typed number on it: every other sheet shows its own print.
+  const anyTyped =
+    typed || positions.some((position) => position.marks.some((mark) => mark.illegible));
+  const sheet = useSheetPaper(anyTyped ? paperFrom : null, inkFrom);
   const frame = useRef(0);
 
   /**
@@ -219,6 +258,48 @@ export function MarkLayer({
     [onMove, settle],
   );
 
+  /**
+   * **One card, and two things that can ask for it: the pointer and the keyboard.**
+   *
+   * The pointer has it for as long as it is on a circle, and a pointer that moves on to a circle
+   * takes it. But a pointer lying still is not asking: with the keyboard on one circle, the page
+   * scrolling another under a mouse nobody is holding does not take the card away from the circle
+   * being tabbed through, and a pointer leaving a circle gives the card back to the keyboard's
+   * rather than putting it away.
+   */
+  const pointerOn = useCallback(
+    (position: Position, mark: Mark, event: PointerEvent<HTMLButtonElement>) => {
+      const element = event.currentTarget;
+      const keyboardIsOn = layerRef.current?.querySelector('.drawing-mark:focus-visible') ?? null;
+      const moved = event.clientX !== pointerWas.x || event.clientY !== pointerWas.y;
+      if (keyboardIsOn === null || keyboardIsOn === element || moved) {
+        onPoint?.({ position, mark, element });
+      }
+    },
+    [onPoint],
+  );
+  const pointerOff = useCallback(
+    (left: HTMLButtonElement) => {
+      const keyboardIsOn =
+        layerRef.current?.querySelector<HTMLElement>('.drawing-mark:focus-visible') ?? null;
+      if (keyboardIsOn === null) {
+        onPoint?.(null);
+        return;
+      }
+      if (keyboardIsOn === left) {
+        return;
+      }
+      for (const position of positions) {
+        const mark = position.marks.find((each) => each.id === keyboardIsOn.dataset.mark);
+        if (mark) {
+          onPoint?.({ position, mark, element: keyboardIsOn });
+          return;
+        }
+      }
+    },
+    [onPoint, positions],
+  );
+
   return (
     <div
       ref={layerRef}
@@ -226,27 +307,35 @@ export function MarkLayer({
       data-testid="drawing-marks"
       data-quiet={quiet}
       data-see-through={seeThrough}
+      style={sheet?.ink ? ({ '--sheet-ink': sheet.ink } as CSSProperties) : undefined}
     >
       {positions.map((position) =>
-        position.marks.map((mark) => (
-          <MarkCircle
-            key={mark.id}
-            mark={held?.markId === mark.id ? { ...mark, x: held.x, y: held.y } : mark}
-            position={position}
-            selected={picked ? picked.has(position.id) : position.id === selectedPositionId}
-            current={picked === null && mark.id === selectedMarkId}
-            picking={picked !== null}
-            subdued={lit !== null && !lit.has(position.id)}
-            typed={typed || mark.illegible}
-            movable={onMove !== undefined}
-            described={mark.id === pointedMarkId}
-            onSelect={onSelect}
-            onPoint={onPoint}
-            onTakeHold={takeHold}
-            onDragTo={dragTo}
-            onLetGo={letGo}
-          />
-        )),
+        position.marks.map((mark) => {
+          const at = held?.markId === mark.id ? { ...mark, x: held.x, y: held.y } : mark;
+          return (
+            <MarkCircle
+              key={mark.id}
+              mark={at}
+              paper={typed || mark.illegible ? sheet?.paperAt(at.x, at.y) : undefined}
+              position={position}
+              selected={picked ? picked.has(position.id) : position.id === selectedPositionId}
+              current={picked === null && mark.id === selectedMarkId}
+              picking={picked !== null}
+              subdued={lit !== null && !lit.has(position.id)}
+              lit={lit !== null && lit.has(position.id)}
+              typed={typed || mark.illegible}
+              movable={onMove !== undefined}
+              described={mark.id === pointedMarkId}
+              onSelect={onSelect}
+              onPoint={onPoint}
+              onPointerOn={pointerOn}
+              onPointerOff={pointerOff}
+              onTakeHold={takeHold}
+              onDragTo={dragTo}
+              onLetGo={letGo}
+            />
+          );
+        }),
       )}
     </div>
   );
@@ -262,12 +351,16 @@ const MarkCircle = memo(function MarkCircle({
   selected,
   current,
   subdued,
+  lit,
   typed,
+  paper,
   movable,
   picking,
   described,
   onSelect,
   onPoint,
+  onPointerOn,
+  onPointerOff,
   onTakeHold,
   onDragTo,
   onLetGo,
@@ -278,8 +371,12 @@ const MarkCircle = memo(function MarkCircle({
   current: boolean;
   /** Not one of the numbers the drawing has been asked about, while it has been asked. */
   subdued: boolean;
+  /** One of the numbers the drawing has been asked about. */
+  lit: boolean;
   /** Drawn as a disc with the number typed in: an Illegible Mark, or a Tavola's Typed numbers. */
   typed: boolean;
+  /** The sheet's paper round a typed Mark, once the scan has been read. */
+  paper: string | undefined;
   movable: boolean;
   /** A press toggles it in a selection, so it must arrive once, not as a press and a click. */
   picking: boolean;
@@ -287,6 +384,9 @@ const MarkCircle = memo(function MarkCircle({
   described: boolean;
   onSelect: (position: Position, mark: Mark) => void;
   onPoint: MarkLayerProps['onPoint'];
+  /** The pointer came to rest on it, or the page brought it under a pointer lying still. */
+  onPointerOn: (position: Position, mark: Mark, event: PointerEvent<HTMLButtonElement>) => void;
+  onPointerOff: (left: HTMLButtonElement) => void;
   onTakeHold: (mark: Mark, event: PointerEvent<HTMLButtonElement>) => void;
   onDragTo: (mark: Mark, event: PointerEvent<HTMLButtonElement>) => void;
   onLetGo: (mark: Mark, event: PointerEvent<HTMLButtonElement>) => void;
@@ -296,6 +396,7 @@ const MarkCircle = memo(function MarkCircle({
       type="button"
       className="drawing-mark"
       data-testid="drawing-mark"
+      data-mark={mark.id}
       data-position={position.number}
       data-selected={selected}
       // Which of a number's several circles is the one being read. It is the same blue, ringed
@@ -303,12 +404,20 @@ const MarkCircle = memo(function MarkCircle({
       data-current={selected && current}
       // And which of them are not what the drawing was asked about.
       data-subdued={subdued}
+      // And which are: they wear the full ring, as a circle pointed at does.
+      data-lit={lit}
       data-illegible={mark.illegible}
       data-typed={typed}
       aria-label={`Position ${position.number}`}
       aria-pressed={selected}
       aria-describedby={described ? MARK_CARD_ID : undefined}
-      style={{ left: `${mark.x * 100}%`, top: `${mark.y * 100}%` }}
+      style={
+        {
+          left: `${mark.x * 100}%`,
+          top: `${mark.y * 100}%`,
+          '--mark-paper': paper,
+        } as CSSProperties
+      }
       /*
        * **Pointing at a circle reads it, and the sheet is still the member's to drag.**
        *
@@ -341,12 +450,12 @@ const MarkCircle = memo(function MarkCircle({
       }}
       onPointerEnter={(event) => {
         if (event.pointerType !== 'touch') {
-          onPoint?.({ position, mark, element: event.currentTarget });
+          onPointerOn(position, mark, event);
         }
       }}
       onPointerLeave={(event) => {
-        if (event.pointerType !== 'touch' && !event.currentTarget.matches(':focus-visible')) {
-          onPoint?.(null);
+        if (event.pointerType !== 'touch') {
+          onPointerOff(event.currentTarget);
         }
       }}
       // Focus the keyboard brought, and not the focus a press leaves behind: a finger that tapped
@@ -359,12 +468,13 @@ const MarkCircle = memo(function MarkCircle({
       onBlur={() => onPoint?.(null)}
     >
       {typed && (
-        // The Position's number, typed upright and sized to the ring however many digits it has.
+        // The Position's number, typed upright, as large in the ring as the factory's own: one or
+        // two digits at one size, as the print has them, and a longer number smaller to fit.
         <span
           className="drawing-mark-number"
           data-testid="drawing-mark-number"
           aria-hidden
-          style={{ '--mark-digits': Math.max(position.number.length, 3) } as CSSProperties}
+          style={{ '--mark-digits': Math.max(position.number.length, 2.2) } as CSSProperties}
         >
           {position.number}
         </span>
