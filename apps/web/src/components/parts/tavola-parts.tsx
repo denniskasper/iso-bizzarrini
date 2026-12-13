@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useId, useImperativeHandle, useRef, type Ref } from 'react';
 import { EnglishName } from '@/components/machine-translation';
+import { clearViewOf, paneOf, scrollerOf, viewOf } from '@/components/parts/facing-page';
 import { usePartsJump } from '@/components/parts/parts-jump';
 import { Refusal } from '@/components/ui/field';
 import { besideTheDrawing } from '@/components/viewer/mark-card';
@@ -68,7 +69,8 @@ export function TavolaParts({
           return;
         }
         const box = list.getBoundingClientRect();
-        if (box.bottom <= 0 || box.top >= window.innerHeight) {
+        const view = viewOf(list);
+        if (box.bottom <= view.top || box.top >= view.bottom) {
           return;
         }
         const row = list.querySelector<HTMLElement>(
@@ -100,9 +102,10 @@ export function TavolaParts({
               row.scrollIntoView({ block: 'nearest' });
             }
           };
+          const scroller = scrollerOf(row);
           if ('onscrollend' in window) {
-            window.addEventListener('scrollend', settle, { once: true });
-            setTimeout(() => window.removeEventListener('scrollend', settle), 2000);
+            scroller.addEventListener('scrollend', settle, { once: true });
+            setTimeout(() => scroller.removeEventListener('scrollend', settle), 2000);
           } else {
             setTimeout(settle, 800);
           }
@@ -119,6 +122,34 @@ export function TavolaParts({
   const { isEditor } = useSession();
   const { data, isPending, error } = useTavolaListings(tavolaId);
   const listings = data?.listings ?? [];
+
+  /*
+   * **Arriving at a number, the list arrives at it too.** A link to a number, or a sheet reloaded
+   * while one is being read, opens with the reading filled in and the list at its top, eighty rows
+   * away from the one it is about. Where the list is a pane of its own that costs nothing to put
+   * right: the pane goes to the row, in the middle of it so its neighbours show, and the page does
+   * not move. Once for each sheet, when its rows are first there; after that a member's own
+   * scrolling is theirs.
+   */
+  const arrivedAt = useRef<string | null>(null);
+  useEffect(() => {
+    if (isPending || arrivedAt.current === tavolaId) {
+      return;
+    }
+    arrivedAt.current = tavolaId;
+    const list = section.current;
+    const pane = paneOf(list);
+    if (!list || !pane || selectedPositionId === null) {
+      return;
+    }
+    const row = list.querySelector<HTMLElement>(
+      `[data-position-id="${CSS.escape(selectedPositionId)}"]`,
+    );
+    if (row && !inView(row)) {
+      const [around, at] = [pane.getBoundingClientRect(), row.getBoundingClientRect()];
+      pane.scrollTop += at.top - around.top - (around.height - at.height) / 2;
+    }
+  }, [isPending, tavolaId, selectedPositionId]);
 
   const byPosition = new Map<string, TavolaListing[]>();
   const unplaced: TavolaListing[] = [];
@@ -141,12 +172,23 @@ export function TavolaParts({
       ref={section}
       aria-labelledby="sheet-parts"
       data-testid="sheet-parts"
-      className="parts-jump-target"
+      className="sheet-parts parts-jump-target"
     >
       {jump.top}
-      <h2 id="sheet-parts" className="label">
-        The parts on this sheet
-      </h2>
+      {/* The head of the list. Beside the drawing it stays at the top of the parts' own pane, so
+          what is being scrolled is always named, and the way up and down it is always there. */}
+      <div className="sheet-parts-head">
+        <h2 id="sheet-parts" className="label">
+          The parts on this sheet
+        </h2>
+        {positions.length > 0 && (
+          <span className="tag">
+            <span className="tabular">{positions.length}</span>{' '}
+            {positions.length === 1 ? 'number' : 'numbers'}
+          </span>
+        )}
+        {jump.inHead}
+      </div>
       <p className="mt-2 max-w-measure text-sm text-pretty text-muted">
         Every number the factory printed, and what is recorded at it. Select one to read it and to
         take the drawing there.
@@ -236,7 +278,8 @@ const HOLD_AT_MOST_MS = 8000;
  * The browser's own scroll anchoring is meant to do this and does not, here: it picks its own
  * anchor, and on the first number read it was seen to scroll by half the growth on one run and by
  * more than all of it on the next. So it is switched off for the page while the row is held, and
- * every change in the column's height is answered by scrolling the window by however far the row
+ * every change in the column's height is answered by scrolling whatever scrolls the list — its own
+ * pane beside the drawing, the window under it — by however far the row
  * itself moved — before the browser paints, since a `ResizeObserver` is told between layout and
  * paint. It lets go once the column has been still for a moment, or as soon as the member scrolls,
  * types or presses anywhere: the page is theirs again the moment they move it.
@@ -250,7 +293,7 @@ function holdStill(row: HTMLElement, column: HTMLElement | null, done: () => voi
   const keep = () => {
     const moved = row.getBoundingClientRect().top - top;
     if (Math.abs(moved) >= 0.5) {
-      window.scrollBy({ top: moved, behavior: 'instant' });
+      scrollerOf(row).scrollBy({ top: moved, behavior: 'instant' });
     }
   };
   const observer = new ResizeObserver(() => {
@@ -259,6 +302,11 @@ function holdStill(row: HTMLElement, column: HTMLElement | null, done: () => voi
     quiet = setTimeout(end, SETTLED_AFTER_MS);
   });
   observer.observe(column ?? document.body);
+  // Beside the drawing the reading has a pane over the list's own, and takes its room from it.
+  const pane = paneOf(row);
+  if (pane) {
+    observer.observe(pane);
+  }
   let quiet = setTimeout(end, SETTLED_AFTER_MS);
   const atMost = setTimeout(end, HOLD_AT_MOST_MS);
   // The member taking the page back. Not `scroll`, which this itself causes.
@@ -285,11 +333,14 @@ function holdStill(row: HTMLElement, column: HTMLElement | null, done: () => voi
   return { row, end };
 }
 
-/** Wholly inside the window, below the chrome that stays over the top of it. */
+/**
+ * Wholly inside what can be seen of its pane, under the list's head pinned over its top, or of the
+ * window below the chrome.
+ */
 function inView(element: HTMLElement): boolean {
   const box = element.getBoundingClientRect();
-  const chrome = document.querySelector('[data-chrome]')?.getBoundingClientRect().bottom ?? 0;
-  return box.top >= chrome && box.bottom <= window.innerHeight;
+  const view = clearViewOf(element);
+  return box.top >= view.top && box.bottom <= view.bottom;
 }
 
 /**

@@ -44,6 +44,8 @@ export function PositionJump({
     >
       <Field
         label="Go to a number"
+        // Beside the drawing the field heads a column that is short of height, not of width.
+        labelBeside
         mono
         data-testid="position-jump"
         value={typed}

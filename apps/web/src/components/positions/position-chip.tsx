@@ -19,6 +19,8 @@ export function PositionChip({
   selected,
   onSelect,
   testId = 'position-chip',
+  cell = false,
+  title,
 }: {
   position: Position;
   selected: boolean;
@@ -26,6 +28,13 @@ export function PositionChip({
   onSelect: (position: Position, how: { run: boolean }) => void;
   /** Which list this is one of, for the seam that has to tell the three apart. */
   testId?: string;
+  /**
+   * One cell of the sheet's table of numbers, which sizes it: as wide as its column, and shorter
+   * under a pointer than under a thumb. Anywhere else a chip is a control like any other.
+   */
+  cell?: boolean;
+  /** What a pointer resting on it is told: the part that sits at the number. */
+  title?: string | undefined;
 }) {
   const undrawn = position.marks.length === 0;
 
@@ -35,9 +44,11 @@ export function PositionChip({
       data-testid={testId}
       data-position={position.number}
       aria-pressed={selected}
+      title={title}
       onClick={(event) => onSelect(position, { run: event.shiftKey })}
       className={cn(
-        'tabular inline-flex h-control min-w-control items-center justify-center px-3',
+        'tabular inline-flex items-center justify-center',
+        cell ? 'number-cell' : 'h-control min-w-control px-3',
         'rounded-md border text-sm transition-colors duration-150 ease-[var(--ease-out-quick)]',
         undrawn ? 'border-dashed border-line-strong text-muted' : 'border-line-strong text-text',
         selected
