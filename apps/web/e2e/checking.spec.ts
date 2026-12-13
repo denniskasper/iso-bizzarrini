@@ -54,7 +54,13 @@ test('following a doubt keeps the page where it was', async ({ page }) => {
   const before = await page.evaluate(() => window.scrollY);
   expect(before).toBeGreaterThan(0);
 
-  await doubt.getByRole('button', { name: /no row of the table lists it/ }).click();
+  // Pressed where it is, without first being brought under a pointer: on a phone the doubt can
+  // lie under the chrome that stays over the top of a window this short, and a pointer's press
+  // would scroll the page back up to reach it — which is the browser driver moving the page, and
+  // not the archive.
+  await doubt
+    .getByRole('button', { name: /no row of the table lists it/ })
+    .evaluate((button: HTMLButtonElement) => button.click());
 
   // It used to be thrown back to the top of the page, a few pixels from 0.
   await expect(page).toHaveURL(/position=4/);
