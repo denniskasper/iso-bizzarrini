@@ -93,12 +93,16 @@ sheet looks.
 **A drawing's page takes the window.** Every other page is read at one width, the chrome's
 (`--width-page`). A Tavola's page opens to the window (`--width-page-wide`) for the drawing and
 its facing page: the sheet takes everything the facing page does not need, the page's name is
-one line over it, and both columns end above the foot of the window, so the whole sheet is on
-the screen before anything is scrolled. What is under them goes back to the width a line is
-read at. A sheet taller than it is wide needs little of a wide window's width, so from 75rem its
-facing page is two columns, each the height of the window: what is at the number being read, and
-the parts of the sheet. A sheet wider than it is tall keeps one column beside it, the reading
-over the parts, until a window is 150rem wide. The drawing's own controls show while the pointer
+one line over it, and the spread ends above the foot of the window, so the whole sheet is on
+the screen before anything is scrolled. What is under it goes back to the width a line is
+read at. What is at the number being read has the column beside the drawing to itself, the height
+of the window, so a Part's details are read beside the sheet and not in half a column. The parts
+of the sheet are a frame of their own that scrolls by itself. Under a sheet wider than it is tall
+the frame is as wide as the drawing and about a third of the spread's height, the list first in
+it, until a window is 150rem wide. A sheet taller than it is wide needs little of a wide window's
+width and all of its height, so from 75rem its parts stand in a third column instead, as tall as
+the drawing. On a phone nothing stands beside anything: the drawing, the reading, the parts, down
+one page. The drawing's own controls show while the pointer
 is over the sheet or the keyboard is in it, and leave its corner clear otherwise; under a thumb
 they always show.
 

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { openADrawingOfYourOwn, openFirstDrawing, openGrifo } from './support/archive.js';
 import { MEMBER_PASSWORD, PRACTICE, signIn } from './support/gate.js';
 
@@ -100,6 +100,13 @@ test.describe('a link into the archive', () => {
   });
 });
 
+/** Where something is on the page, which it has to be on to be measured. */
+async function boxOf(page: Page, testId: string) {
+  const found = await page.getByTestId(testId).boundingBox();
+  expect(found).not.toBeNull();
+  return found!;
+}
+
 test('the drawing and its facing page are whole on the screen as the page opens', async ({
   page,
 }) => {
@@ -118,14 +125,69 @@ test('the drawing and its facing page are whole on the screen as the page opens'
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   expect(stage!.y + stage!.height).toBeLessThanOrEqual(900);
   expect(facing!.y + facing!.height).toBeLessThanOrEqual(900);
-  // The drawing has the window: everything the facing page does not need, and most of its height.
+  // The drawing has the window: everything the reading does not need, and all of its height
+  // but the third the parts under it take.
   expect(stage!.width + facing!.width).toBeGreaterThan(1600 * 0.9);
   expect(stage!.width).toBeGreaterThan(facing!.width * 2);
-  expect(stage!.height).toBeGreaterThan(900 * 0.6);
+  expect(stage!.height).toBeGreaterThan(900 * 0.45);
   // And the page is no wider than the window for it.
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );
+});
+
+test('beside a sheet wider than it is tall, the parts are under the drawing and the reading has the column', async ({
+  page,
+}) => {
+  test.skip(
+    test.info().project.name !== 'chromium',
+    'Only a wide screen puts the reading beside it.',
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openFirstDrawing(page);
+  await expect(page.locator('.tavola-spread')).toHaveAttribute('data-columns', '2');
+  const box = (testId: string) => boxOf(page, testId);
+  const [stage, reading, parts] = [
+    await box('drawing-stage'),
+    await box('facing-reading'),
+    await box('facing-page'),
+  ];
+
+  // The parts of the sheet are under the drawing, in its column and as wide as it.
+  expect(parts.y).toBeGreaterThanOrEqual(stage.y + stage.height);
+  expect(Math.abs(parts.x - stage.x)).toBeLessThan(2);
+  expect(Math.abs(parts.width - stage.width)).toBeLessThan(2);
+  // What the frame is for comes first in it: the list's head is the top of the frame, and
+  // there is a row to read under it before anything is scrolled.
+  const head = (await page.locator('.sheet-parts-head').boundingBox())!;
+  expect(head.y - parts.y).toBeLessThan(4);
+  await expect(page.getByTestId('sheet-parts').getByRole('listitem').first()).toBeInViewport();
+  // The drawing is still the larger of the two, by a long way.
+  expect(stage.height).toBeGreaterThan(parts.height * 1.5);
+  // The reading stands beside them both, from the top of the drawing to the foot of the parts.
+  expect(reading.x).toBeGreaterThanOrEqual(stage.x + stage.width);
+  expect(Math.abs(reading.y - stage.y)).toBeLessThan(2);
+  expect(Math.abs(reading.y + reading.height - (parts.y + parts.height))).toBeLessThan(2);
+  // And all three are on the screen before anything is scrolled.
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  expect(parts.y + parts.height).toBeLessThanOrEqual(900);
+});
+
+test('on a phone the drawing, the reading and the parts are one column, in that order', async ({
+  page,
+}) => {
+  test.skip(test.info().project.name !== 'mobile', 'Only a phone has no beside.');
+  await openFirstDrawing(page);
+  const top = async (testId: string) => (await page.getByTestId(testId).boundingBox())!.y;
+
+  expect(await top('facing-reading')).toBeGreaterThan(await top('drawing-stage'));
+  expect(await top('facing-page')).toBeGreaterThan(await top('facing-reading'));
+  // Nothing has a pane of its own: the page is the one thing that scrolls.
+  for (const pane of ['facing-reading', 'facing-page']) {
+    expect(
+      await page.getByTestId(pane).evaluate((element) => getComputedStyle(element).overflowY),
+    ).toBe('visible');
+  }
 });
 
 test('a sheet taller than it is wide has the reading and the parts in a column each', async ({
@@ -138,16 +200,12 @@ test('a sheet taller than it is wide has the reading and the parts in a column e
   await page.setViewportSize({ width: 1440, height: 900 });
   await openADrawingOfYourOwn(page, `columns-${test.info().project.name}`);
   const spread = page.locator('.tavola-spread');
-  const box = async (testId: string) => {
-    const found = await page.getByTestId(testId).boundingBox();
-    expect(found).not.toBeNull();
-    return found!;
-  };
+  const box = (testId: string) => boxOf(page, testId);
 
-  // As it was scanned the sheet is wider than tall, and wants the width: the reading is over
-  // the parts, in the one column beside it.
+  // As it was scanned the sheet is wider than tall, and wants the width: the parts are under
+  // it, and the one column beside it is the reading's.
   await expect(spread).toHaveAttribute('data-columns', '2');
-  expect((await box('facing-page')).y).toBeGreaterThan((await box('facing-reading')).y + 40);
+  expect((await box('facing-page')).x).toBeLessThan((await box('facing-reading')).x);
 
   // Turned on end it has all it can use once it has the window's height, and the two stand
   // side by side beside it, each as tall as the drawing.

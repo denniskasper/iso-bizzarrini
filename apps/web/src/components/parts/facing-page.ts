@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from 'react';
 
 /**
- * **The facing page scrolls on its own beside the drawing.** Where the text of a sheet stands
- * beside its drawing, it is a pane of its own: a wheel or a finger over it moves the parts, and
- * anywhere else moves the page. Below that width there is no beside and the page is the only thing
- * that scrolls, so everything that measures or moves the list asks here which of the two it is in.
+ * **The parts of a sheet scroll on their own by the drawing.** Where the text of a sheet stands
+ * with its drawing on one screen, the parts are a pane of their own, under the drawing or in a
+ * column beside it (issue #268): a wheel or a finger over it moves the parts, and anywhere else
+ * moves the page. Below that width the page is the only thing that scrolls, so everything that
+ * measures or moves the list asks here which of the two it is in.
  */
 const PANE = '.facing-page';
 
@@ -31,7 +32,7 @@ export function viewOf(element: Element | null): { top: number; bottom: number }
 
 /**
  * What a row of the parts can be read through: its view, less the list's own head, which stays at
- * the top of the pane beside the drawing and covers whatever is scrolled under it.
+ * the top of the pane and covers whatever is scrolled under it.
  */
 export function clearViewOf(row: Element | null): { top: number; bottom: number } {
   const view = viewOf(row);
@@ -48,14 +49,15 @@ export function scrollerOf(element: Element | null): HTMLElement | Window {
 }
 
 /**
- * **Whether the facing page is two columns beside the drawing, rather than one.** What is at the
- * number being read and the parts of the sheet each get a column of their own, the height of the
- * window, where giving them one costs the drawing nothing it can use.
+ * **Whether the parts have a column of their own beside the drawing, rather than the frame under
+ * it.** What is at the number being read always has a column, the height of the window. The parts
+ * get one too where giving them one costs the drawing nothing it can use; otherwise they are
+ * under the drawing, and take a third of the spread's height.
  *
  * That depends on the sheet. One taller than it is wide is as large as it can be once it has the
  * window's height, and leaves most of a laptop's width empty beside it. One wider than it is tall
- * wants every pixel of width it can have, and gives up a second column only on a screen so wide
- * that it has run out of height first.
+ * wants every pixel of width it can have, and gives up a column to the parts only on a screen so
+ * wide that it has run out of height first.
  */
 const THREE_FOR_A_TALL_SHEET = '(width >= 75rem)';
 const THREE_FOR_A_WIDE_SHEET = '(width >= 150rem)';
