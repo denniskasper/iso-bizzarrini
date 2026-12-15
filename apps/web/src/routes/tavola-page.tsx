@@ -65,17 +65,18 @@ const POINTER_LINGERS_MS = 120;
  *
  * **This is the surface the whole product is for**, and the sentence it completes is *choose
  * your car, open the drawing, click the position, read the part.* The last clause of that is
- * why the page is arranged in two columns: what a member reads sits **beside** the sheet and
+ * why the page is arranged as a spread: what a member reads sits **beside** the sheet and
  * never over or instead of it (story 44), so following a circle to the catalog number
  * beside it never means losing sight of the drawing it came from.
  *
- * **And the sentence reads backwards as well.** The right-hand column is the facing page of a
- * factory catalog — a number to type, the Part being read, then the sheet's own numbered index —
- * so a member who knows what something is called works down the text and is taken to its circle
- * (stories 46–48), exactly as a member who can see the circle is taken to the text.
+ * **And the sentence reads backwards as well.** Around the drawing is the facing page of a
+ * factory catalog — a number to type and the Part being read beside it, the sheet's own numbered
+ * index under it — so a member who knows what something is called works down the text and is
+ * taken to its circle (stories 46–48), exactly as a member who can see the circle is taken to
+ * the text.
  *
  * Nothing else competes. What the factory printed at the head of the sheet, and everything an
- * Editor does to it, is below the fold of the two columns.
+ * Editor does to it, is below the fold of the spread.
  */
 export function TavolaPage() {
   const { tavolaId } = useParams({ from: '/tavole/$tavolaId' });
@@ -121,7 +122,7 @@ export function TavolaPage() {
    */
   const [gapsAskedFor, setGapsAskedFor] = useState<string | null>(null);
   const view = useRef<DrawingView>(null);
-  /** The list beside the drawing, which a circle read on the sheet brings its row into view in. */
+  /** The list by the drawing, which a circle read on the sheet brings its row into view in. */
   const sheetIndex = useRef<SheetIndex>(null);
   const drawingColumn = useRef<HTMLDivElement>(null);
   /**
@@ -474,6 +475,32 @@ export function TavolaPage() {
 
   const { tavola } = data;
 
+  /** Whether the parts are the frame under the drawing, rather than a column or the page. */
+  const partsUnderTheDrawing = beside && !threeColumns;
+  const subAssemblies = (
+    <SubAssemblyList
+      key="sub-assemblies"
+      tavolaId={tavola.id}
+      sheet={sheet}
+      selectedId={outlineSelected?.tavolaId === tavolaId ? outlineSelected.id : null}
+      onPoint={pointAtOutline}
+      onSelect={selectOutline}
+      outside={isEditor ? outsideTheirOutlines(sheet) : null}
+      allOutlines={allOutlines}
+    />
+  );
+  const parts = (
+    <TavolaParts
+      key="parts"
+      ref={sheetIndex}
+      tavolaId={tavola.id}
+      positions={positions}
+      selectedPositionId={selectedPosition?.id ?? null}
+      onSelect={goTo}
+      head={panelHead}
+    />
+  );
+
   return (
     <div className="tavola-page animate-rise">
       {/* The sheet's name and where it sits. Beside the drawing's facing page they are one line
@@ -558,20 +585,20 @@ export function TavolaPage() {
       {/*
        * **The drawing and the text of the sheet, side by side** — which is the whole of story 44
        * and the reason this is a grid rather than one column. The sheet keeps the larger share
-       * because it is what the member came for; the column beside it is the catalog's facing
-       * page, in the order a hand uses it: the number you already know, then the part you are
-       * reading, then the whole sheet to work down when you know neither.
+       * because it is what the member came for; round it is the catalog's facing page: beside
+       * it the number you already know and the part you are reading, and under it the whole
+       * sheet to work down when you know neither.
        *
        * Below `lg` there is no beside, and pretending otherwise on a phone would give a drawing
        * too small to read a number off and a column too narrow to read a sentence in. The
        * reading is simply the next thing down, which is where a hand scrolls to anyway.
        */}
       <div
-        className="tavola-spread mt-8 grid items-start gap-10 lg:mt-4"
+        className="tavola-spread mt-8 grid gap-10 lg:mt-4 lg:gap-y-4"
         data-columns={threeColumns ? '3' : '2'}
       >
-        {/* The drawing has its column to itself: every pixel of height the window gives it is
-            sheet. The tools that change the sheet are straight under the spread. */}
+        {/* The drawing keeps every pixel of height the parts under it do not take. The tools that
+            change the sheet are straight under the spread. */}
         <div ref={drawingColumn} className="drawing-column">
           <DrawingViewer
             ref={view}
@@ -673,17 +700,18 @@ export function TavolaPage() {
           {tavola.typedNumbers && <TypedUprightByTheClub />}
         </div>
 
-        {/* The facing page beside the drawing is two panes — one over the other, or side by side
-            in a column each where the sheet leaves the room (`useThreeColumns`) — and they are
-            plainly two things: what is at the number being read, set on the page itself, and
-            under it the parts of the sheet in a frame of their own, which scroll on their own
-            under a head that stays put. Scrolling anywhere else moves the page. Below `lg` there
-            is no beside, and the two are simply one after the other down the page. */}
+        {/* The facing page is two panes, and they are plainly two things. What is at the number
+            being read is set on the page itself, in the column beside the drawing and the whole
+            height of it (issue #268). The parts of the sheet are in a frame of their own, which
+            scrolls on its own under a head that stays put: under the drawing, or in a third
+            column where the sheet leaves the room (`useThreeColumns`). Scrolling anywhere else
+            moves the page. Below `lg` there is no beside, and the drawing, the reading and the
+            parts are simply one after the other down the page. */}
         <div
           ref={setPanelHead}
-          // `outline-none`: focused by "Back to the top of the parts" under the drawing, to hand
-          // on focus, and never tabbed to, so the whole column is not ringed as if it were a
-          // control.
+          // `outline-none`: focused by "Back to the top of the parts" down a phone's page, to
+          // hand on focus, and never tabbed to, so the whole column is not ringed as if it were
+          // a control.
           className="facing-page-column parts-jump-target min-w-0 outline-none"
           data-testid="part-panel"
         >
@@ -723,39 +751,26 @@ export function TavolaPage() {
                 more of it to scroll to. At its end the fade is over nothing. */}
             <div className="facing-more" aria-hidden />
           </div>
+        </div>
 
-          <div className="facing-page" data-testid="facing-page">
-            <div className="flex flex-col gap-10">
-              <SubAssemblyList
-                tavolaId={tavola.id}
-                sheet={sheet}
-                selectedId={outlineSelected?.tavolaId === tavolaId ? outlineSelected.id : null}
-                onPoint={pointAtOutline}
-                onSelect={selectOutline}
-                outside={isEditor ? outsideTheirOutlines(sheet) : null}
-                allOutlines={allOutlines}
-              />
+        <div className="facing-page" data-testid="facing-page">
+          <div className="flex flex-col gap-10">
+            {/* In a frame under the drawing the list is what the frame is for, and its head is
+                the frame's: the parts come first, and the Sub-assemblies after them. Down a
+                phone's page and in a column of their own, the short list of Sub-assemblies is
+                read on the way to the long one. Keyed, so changing places remounts neither. */}
+            {partsUnderTheDrawing ? [parts, subAssemblies] : [subAssemblies, parts]}
 
-              <TavolaParts
-                ref={sheetIndex}
-                tavolaId={tavola.id}
-                positions={positions}
-                selectedPositionId={selectedPosition?.id ?? null}
-                onSelect={goTo}
-                head={panelHead}
-              />
-
-              {/* Last on the facing page, and beside the drawing rather than below it: the numbers
-              it names are numbers to go and work on, and the switch that lights them up has to
-              be where a hand can see what it did. */}
-              <WhatIsLeft
-                progress={progress}
-                selectedPositionId={selectedPosition?.id ?? null}
-                showingGaps={showingGaps}
-                onShowGaps={showGaps}
-                onSelect={goTo}
-              />
-            </div>
+            {/* Last on the facing page, and in the frame by the drawing rather than down the
+                page from it: the numbers it names are numbers to go and work on, and the switch
+                that lights them up has to be where a hand can see what it did. */}
+            <WhatIsLeft
+              progress={progress}
+              selectedPositionId={selectedPosition?.id ?? null}
+              showingGaps={showingGaps}
+              onShowGaps={showGaps}
+              onSelect={goTo}
+            />
           </div>
         </div>
       </div>

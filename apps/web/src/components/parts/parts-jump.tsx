@@ -8,13 +8,13 @@ import { Button } from '@/components/ui/button';
  * a long way to scroll with a cold thumb, and the two places a hand keeps scrolling to are the
  * head of the facing page — the number box and the part being read — and the last row.
  *
- * **Under the drawing**, where the window is what scrolls, each arrow sits at the edge it goes
+ * **Down a phone's page**, where the window is what scrolls, each arrow sits at the edge it goes
  * to, centred on the list: ↑ pinned under the chrome, ↓ at the window's foot, so which way a
  * button goes is where it is as well as what it shows. Each is the zoom control's pill, because it
  * is the same kind of thing: an instrument for moving around, not an action on the archive.
  *
- * **Beside the drawing**, where the parts have a pane of their own, the pane has a head that
- * stays at its top, and the arrows are in it: a pill hung over a pane that narrow covers the very
+ * **By the drawing**, where the parts have a pane of their own, the pane has a head that
+ * stays at its top, and the arrows are in it: a pill hung over a pane that small covers the very
  * name being read. Each keeps its own place in the head, so one arriving never moves the other.
  *
  * Either way they are only there while the list is on the screen and taller than what it is seen
@@ -41,7 +41,7 @@ export function usePartsJump(
       label="Back to the top of the parts"
       pill={!where.pane}
       onClick={() => {
-        // Beside the drawing the parts have a pane of their own, and its top is the top.
+        // By the drawing the parts have a pane of their own, and its top is the top.
         const pane = paneOf(list.current);
         if (pane) {
           paneToTheTop(pane);
@@ -152,7 +152,7 @@ function useWhereTheListIs(list: RefObject<HTMLElement | null>): Where {
     const measure = () => {
       frame = 0;
       const root = getComputedStyle(document.documentElement);
-      // What the list is seen through: its own pane beside the drawing, the window under it.
+      // What the list is seen through: its own pane by the drawing, or the window on a phone.
       const view = viewOf(element);
       const chrome = view.top;
       const rem = parseFloat(root.fontSize);

@@ -331,7 +331,7 @@
     /*
      * **The drawing starts as high as it can.** The page's own top margin is for a heading that
      * opens a page of text; here the heading is one line and the drawing is the page. From the
-     * chrome to the spread is `--tavola-lead`, which the two columns leave free at the foot of
+     * chrome to the spread is `--tavola-lead`, which the spread leaves free at the foot of
      * the window too — so the whole sheet and the whole facing page are on the screen the moment
      * the page opens, before anything has been scrolled.
      */
@@ -392,19 +392,23 @@
   }
 
   /*
-   * Beside its facing page, the drawing stays in view below the chrome while the parts beside it
-   * are scrolled, so a number read in the column can be found on the sheet without scrolling back
-   * up to it. No taller than the window then leaves room for, or its foot would be out of reach.
+   * Beside its facing page, the drawing stays in view below the chrome while the text by it is
+   * scrolled, so a number read there can be found on the sheet without scrolling back up to it.
+   * No taller than the window then leaves room for, or its foot would be out of reach.
    */
   /* `min-width: 0` because this is the grid item now, not the drawing: without it a sheet zoomed
      past the frame would widen the column it is meant to be cropped by. */
-  /* The number being read, then the parts of the sheet, one after the other. It is also what the
-     card for a pointed-at circle is placed against, at any width. */
+  /* The number being read. It is also what the card for a pointed-at circle is placed against,
+     at any width. */
   .facing-page-column {
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: --spacing(10);
+  }
+
+  /* The parts of the sheet: a grid item of the spread at every width, so never wider than it. */
+  .facing-page {
+    min-width: 0;
   }
 
   /* Where the card for a pointed-at circle is shown: across the top of the column. */
@@ -418,8 +422,8 @@
   }
 
   /*
-   * The head of the sheet's parts: what the list is, how many numbers it has, and beside the
-   * drawing the way up and down it. Under the drawing it is simply the list's heading.
+   * The head of the sheet's parts: what the list is, how many numbers it has, and in a pane of
+   * its own the way up and down it. Down a phone's page it is simply the list's heading.
    */
   .sheet-parts-head {
     display: flex;
@@ -487,8 +491,9 @@
     bottom: 0;
   }
 
-  /* The column sticks rather than the drawing, so the tools under the sheet stay with it; the
-     drawing takes whatever height they leave. */
+  /* The column sticks rather than the drawing, so what is under the sheet in it stays with it;
+     the drawing takes whatever height that leaves. On a Tavola's own page the spread is what has
+     the height, and the column is a cell of it (`.tavola-spread > .drawing-column`). */
   @media (width >= 64rem) {
     .drawing-column {
       position: sticky;
@@ -508,59 +513,67 @@
       height: auto;
     }
 
-    /* The sheet and its facing page. The facing page keeps the whole width a part is read in,
-       and its column is that and the room its own scrollbars take beside it. */
+    /*
+     * **The sheet, its parts under it, and the reading beside them both** (issue #268). The
+     * spread is the height of the window under the chrome, less what the page keeps above it,
+     * so all three are on the screen before anything is scrolled and the drawing stays where it
+     * is while either pane is. The reading keeps the whole width a part is read in, and its
+     * column is that and the room its own scrollbar takes beside it.
+     *
+     * The parts take about a third of the height: a head and the few rows around the one being
+     * read, which is what a list that follows the drawing has to show. The drawing keeps the
+     * rest. That is height a sheet could have used on a laptop, and it is what the reading's
+     * whole column is paid for with: the sheet can still be zoomed, and opened to the screen.
+     */
     .tavola-spread {
       --pane-scrollbar: --spacing(6);
 
       grid-template-columns: minmax(0, 1fr) calc(var(--width-part-panel) + var(--pane-scrollbar));
-    }
-
-    /*
-     * **Three columns where the sheet leaves room for them**: the drawing, what is at the number
-     * being read, and the parts of the sheet, each the whole height of the window. A sheet taller
-     * than it is wide needs little of a wide window's width, and the two panes it was sharing one
-     * column with were each a letterbox: a part's details scrolled in half a column, over a list
-     * showing four rows of eighty. Which sheets and which windows is decided in the page
-     * (`useThreeColumns`); this is only what it looks like.
-     */
-    .tavola-spread[data-columns='3'] {
-      --facing-column: clamp(22rem, 27vw, 28rem);
-      --facing-gap: --spacing(8);
-
-      grid-template-columns:
-        minmax(0, 1fr)
-        calc(2 * var(--facing-column) + var(--facing-gap) + var(--pane-scrollbar));
-    }
-
-    .tavola-spread[data-columns='3'] .facing-page-column {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      grid-template-rows: minmax(0, 1fr);
-      column-gap: var(--facing-gap);
-    }
-
-    .tavola-spread[data-columns='3'] .facing-reading {
-      max-height: none;
-    }
-
-    /* The card for a circle pointed at covers the reading, and leaves the list its place. */
-    .tavola-spread[data-columns='3'] .card-host {
-      inset-inline-end: calc(50% + var(--facing-gap) / 2);
-    }
-
-    /* The facing page stands beside the sheet, as tall as the sheet's column and stuck where it
-       is, in two panes: the number being read, and under it the parts of the sheet. A wheel
-       over either moves that one alone, and a wheel anywhere else moves the page. */
-    .facing-page-column {
-      position: sticky;
-      top: calc(var(--chrome-height, 0px) + 1.5rem);
+      grid-template-rows: minmax(0, 1fr) max(10rem, 32%);
+      grid-template-areas:
+        'drawing reading'
+        'parts reading';
       height: clamp(
         20rem,
         calc(100dvh - var(--chrome-height, 0px) - var(--tavola-lead, 1.5rem) - 1.5rem),
         var(--drawing-tallest, 56rem)
       );
-      gap: 0;
+    }
+
+    /* The spread is what has the window's height here, and the drawing what its row leaves. */
+    .tavola-spread > .drawing-column {
+      position: static;
+      grid-area: drawing;
+      height: auto;
+      min-height: 0;
+    }
+
+    .tavola-spread > .facing-page-column {
+      grid-area: reading;
+      min-height: 0;
+    }
+
+    .tavola-spread > .facing-page {
+      grid-area: parts;
+      min-height: 0;
+    }
+
+    /*
+     * **Three columns where the sheet leaves room for them**: the drawing, what is at the number
+     * being read, and the parts of the sheet, each the whole height of the window. A sheet taller
+     * than it is wide needs little of a wide window's width and every pixel of its height, so
+     * its parts stand beside it and not under it. Which sheets and which windows is decided in
+     * the page (`useThreeColumns`); this is only what it looks like.
+     */
+    .tavola-spread[data-columns='3'] {
+      --facing-column: clamp(22rem, 27vw, 28rem);
+
+      grid-template-columns:
+        minmax(0, 1fr)
+        calc(var(--facing-column) + var(--pane-scrollbar))
+        var(--facing-column);
+      grid-template-rows: minmax(0, 1fr);
+      grid-template-areas: 'drawing reading parts';
     }
 
     .facing-reading,
@@ -571,13 +584,13 @@
     }
 
     /*
-     * **What is at the number**, set on the page itself, as everything read on this screen is.
-     * It stays in view and never takes much more than half of the column from the parts: a long
-     * reading scrolls in its own share, and fades out at the foot of it while there is more.
+     * **What is at the number**, set on the page itself, as everything read on this screen is,
+     * and the whole height of its column: a long reading scrolls there, and fades out at the
+     * foot while there is more.
      */
     .facing-reading {
-      flex: 0 1 auto;
-      max-height: 56%;
+      flex: 1 1 0;
+      min-height: 0;
       /* Room for a focus ring at its left, which a pane would otherwise clip. At its right the
          scrollbar stays inside the column's own edge, a gap away from the text: together they
          take what the column was given for them, whether or not there is anything to scroll. */
@@ -602,16 +615,14 @@
 
     /*
      * **The parts of the sheet, in a frame of their own**: ruled all round and a step off the
-     * page, so the list that scrolls is plainly a different thing from the reading standing over
-     * it. They take what the reading leaves. Their head stays at the top of the frame, so what
-     * pins to the top of the list, or is brought into view under it, clears the head.
+     * page, so the list that scrolls is plainly a different thing from the drawing over it and
+     * the reading beside it. Their head stays at the top of the frame, so what pins to the top of
+     * the list, or is brought into view under it, clears the head.
      */
     .facing-page {
       --pane-top: calc(var(--spacing-control) + --spacing(2));
       --pane-inset: --spacing(4);
 
-      flex: 1 1 0;
-      min-height: 0;
       padding-inline: var(--pane-inset) --spacing(2);
       background-color: var(--surface-raised);
       border: 1px solid var(--line-strong);

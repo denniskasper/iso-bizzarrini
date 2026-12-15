@@ -8,9 +8,9 @@ import { openFirstDrawing } from './support/archive.js';
  *
  * The practice sheet is short, so the window is made shorter than its list instead: what decides
  * whether the arrows are there is the list against what it is seen through, and never the count of
- * parts. Beside the drawing that is the facing page's own pane, which scrolls by itself, and the
- * arrows are in the head that stays at its top; under the drawing, on a phone, it is the window,
- * and each arrow hangs at the edge of it that it goes to.
+ * parts. On a wide screen that is the list's own frame, under the drawing or in a column beside
+ * it, which scrolls by itself, and the arrows are in the head that stays at its top; on a phone
+ * it is the window, and each arrow hangs at the edge of it that it goes to.
  */
 
 function up(page: Page) {
@@ -35,7 +35,7 @@ async function seenThrough(page: Page): Promise<{ top: number; bottom: number }>
   });
 }
 
-/** Whether the parts have a pane of their own, beside the drawing. */
+/** Whether the parts have a pane of their own, by the drawing, rather than the page's scroll. */
 function besideTheDrawing(page: Page): Promise<boolean> {
   return page
     .getByTestId('facing-page')
@@ -114,8 +114,11 @@ test('a list taller than the window can be jumped down and back up', async ({ pa
   await openFirstDrawing(page);
   await aShortWindow(page);
 
-  // Nothing while the list is not on the screen: the arrows never sit over the drawing.
-  await expect(down(page)).toBeHidden();
+  // Down a phone's page, nothing while the list is not on the screen: the arrows never sit over
+  // the drawing. In its frame by the drawing the list is on the screen from the start.
+  if (!(await besideTheDrawing(page))) {
+    await expect(down(page)).toBeHidden();
+  }
 
   await bringTheListIn(page);
   await expect(down(page)).toBeVisible();

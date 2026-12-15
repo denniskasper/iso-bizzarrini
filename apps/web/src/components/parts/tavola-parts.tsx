@@ -61,8 +61,8 @@ export function TavolaParts({
     () => ({
       show(positionId) {
         const list = section.current;
-        // Only where the list stands beside the drawing, which stays put as the page scrolls: on
-        // a phone it is under the drawing, and scrolling would take the sheet from the hand on it.
+        // Only where the list has a pane by the drawing, which stays put as the pane scrolls: on
+        // a phone it is down the page, and scrolling would take the sheet from the hand on it.
         // And only while the list is what is being read — a member at the reading above it asked
         // to read the number there, not to be taken down the page away from it.
         if (!list || !besideTheDrawing()) {
@@ -175,7 +175,7 @@ export function TavolaParts({
       className="sheet-parts parts-jump-target"
     >
       {jump.top}
-      {/* The head of the list. Beside the drawing it stays at the top of the parts' own pane, so
+      {/* The head of the list. By the drawing it stays at the top of the parts' own pane, so
           what is being scrolled is always named, and the way up and down it is always there. */}
       <div className="sheet-parts-head">
         <h2 id="sheet-parts" className="label">
@@ -279,7 +279,7 @@ const HOLD_AT_MOST_MS = 8000;
  * anchor, and on the first number read it was seen to scroll by half the growth on one run and by
  * more than all of it on the next. So it is switched off for the page while the row is held, and
  * every change in the column's height is answered by scrolling whatever scrolls the list — its own
- * pane beside the drawing, the window under it — by however far the row
+ * pane by the drawing, the window on a phone — by however far the row
  * itself moved — before the browser paints, since a `ResizeObserver` is told between layout and
  * paint. It lets go once the column has been still for a moment, or as soon as the member scrolls,
  * types or presses anywhere: the page is theirs again the moment they move it.
@@ -302,7 +302,7 @@ function holdStill(row: HTMLElement, column: HTMLElement | null, done: () => voi
     quiet = setTimeout(end, SETTLED_AFTER_MS);
   });
   observer.observe(column ?? document.body);
-  // Beside the drawing the reading has a pane over the list's own, and takes its room from it.
+  // And the list's own pane, whose height is the window's to change.
   const pane = paneOf(row);
   if (pane) {
     observer.observe(pane);
