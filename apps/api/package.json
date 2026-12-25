@@ -26,15 +26,15 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.135.0",
     "@ricambi/contracts": "workspace:*",
-    "drizzle-orm": "^0.44.7",
+    "drizzle-orm": "^0.45.2",
     "express": "^5.1.0",
     "helmet": "^8.1.0",
-    "nodemailer": "^10.1.0",
+    "nodemailer": "^10.1.4",
     "pg": "^8.16.3",
     "pino": "^10.0.0",
     "pino-http": "^11.0.0",
-    "sharp": "^0.35.3",
-    "zod": "^4.1.12"
+    "sharp": "^0.35.5",
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.3.314",
@@ -44,9 +44,9 @@
     "@types/smtp-server": "^3.5.13",
     "@types/supertest": "^6.0.3",
     "drizzle-kit": "^0.31.6",
-    "smtp-server": "^3.19.21",
+    "smtp-server": "^3.23.1",
     "supertest": "^7.1.4",
     "tsx": "^4.20.6",
-    "vitest": "^3.2.4"
+    "vitest": "^4.1.12"
   }
 }
