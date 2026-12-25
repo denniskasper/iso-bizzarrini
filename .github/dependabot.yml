@@ -14,6 +14,10 @@ updates:
       npm-security:
         applies-to: security-updates
         patterns: ['*']
+    ignore:
+      # A new major version is a decision, not an update. Security fixes still come through
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directory: /
