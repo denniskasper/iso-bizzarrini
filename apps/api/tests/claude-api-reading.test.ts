@@ -104,7 +104,7 @@ describe('reading with Claude through an API key', () => {
 
     expect(answer).toEqual({ value: identity, tokens: { input: 1500, output: 300 } });
     const [request] = api.received;
-    expect(request?.headers['x-api-key']).toBe(KEY);
+    expect(request?.headers.authorization).toBe(`Bearer ${KEY}`);
     expect(request?.body.model).toBe('claude-opus-5-5');
     expect(request?.body.output_config.format.type).toBe('json_schema');
     expect(request?.body.messages[0]?.content.map((block) => block.type)).toEqual([
