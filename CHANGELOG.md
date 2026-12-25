@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.20.1](https://github.com/denniskasper/iso-bizzarrini/compare/v0.20.0...v0.20.1) (2026-12-25)
+
+
+### Fixed
+
+* **deps:** update packages with known vulnerabilities ([0bffa3b](https://github.com/denniskasper/iso-bizzarrini/commit/0bffa3bbd2b9e8a0a201c86b553c148e67a4d88a))
+* **web:** a Member is no longer shown the Editor's recording panels on a drawing ([50a9ad5](https://github.com/denniskasper/iso-bizzarrini/commit/50a9ad54723f94053513c4eb089f6115eb3e8c34))
+* **web:** a Member is no longer shown the Editor's recording panels on a drawing ([6b7dd55](https://github.com/denniskasper/iso-bizzarrini/commit/6b7dd552aeb4bd07b1ffcbcaca6ae3313735d308))
+
 ## [0.20.0](https://github.com/denniskasper/iso-bizzarrini/compare/v0.19.0...v0.20.0) (2026-12-15)
 
 
