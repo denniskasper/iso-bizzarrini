@@ -119,8 +119,9 @@ tailnet as `tag:ci` for the length of the job, so the tailnet's policy has to de
 let it reach the panel — and nothing else.
 
 A redeployment keeps the volumes, so the roster, anything recorded through the Editor screens
-and every uploaded scan survive it. The job only starts the deployment; whether it came up is in
-Dokploy's deployment log, and `/api/status` answers once it has.
+and every uploaded scan survive it. The job waits for Dokploy to finish and fails when the
+deployment does. Why it failed is in Dokploy's deployment log, and `/api/status` answers once the
+preview is up.
 
 ## Checking it before anybody sees it
 
