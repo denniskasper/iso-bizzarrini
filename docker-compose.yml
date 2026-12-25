@@ -5,6 +5,9 @@ services:
     image: postgres:18-alpine
     container_name: ricambi-postgres
     restart: unless-stopped
+    # The API tests give every worker a schema of its own, and dropping one locks everything in
+    # it at once. With a worker per core on a large machine the default of 64 runs out.
+    command: ['postgres', '-c', 'max_locks_per_transaction=256']
     environment:
       POSTGRES_USER: ricambi
       POSTGRES_PASSWORD: ricambi
