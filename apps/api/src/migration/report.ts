@@ -71,7 +71,9 @@ export function renderReport(report: ArchiveLoadReport): string {
       // Null covers both a donor-vehicle column, whose cell *is* the car, and a column whose
       // maker is another column of the same row — in either case the sheet says and the plan
       // does not.
-      lines.push(`| ${column.column} | ${column.kind} | ${column.maker ?? '*from the sheet*'} |`);
+      lines.push(
+        `| ${cell(column.column)} | ${column.kind} | ${column.maker === null ? '*from the sheet*' : cell(column.maker)} |`,
+      );
     }
     lines.push('');
   }
@@ -92,6 +94,14 @@ function row(what: string, tally: Tally): string {
   return `| ${what} | ${tally.created} | ${tally.matched} |`;
 }
 
+/**
+ * Text from a sheet, so that it stays in its own cell. The backslash goes first: one already
+ * standing before a `|` would otherwise undo the one put there.
+ */
+function cell(text: string): string {
+  return text.replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
+}
+
 function problems(heading: string, found: RowProblem[], whenNone: string): string[] {
   if (found.length === 0) {
     return [`## ${heading}`, '', whenNone, ''];
@@ -104,7 +114,7 @@ function problems(heading: string, found: RowProblem[], whenNone: string): strin
     '| --- | ---: | --- | --- |',
     ...found.map(
       (problem) =>
-        `| ${problem.file} | ${problem.line} | ${problem.at || '—'} | ${problem.reason.replace(/\|/g, '\\|')} |`,
+        `| ${cell(problem.file)} | ${problem.line} | ${cell(problem.at || '—')} | ${cell(problem.reason)} |`,
     ),
     '',
   ];
