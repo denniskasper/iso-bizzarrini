@@ -42,7 +42,7 @@ jobs:
       # moves it — to the commit the new tag names, and never anywhere else. Going back is a
       # person moving it to an older tag (`docs/operations/club-deployment.md`).
       - if: steps.release.outputs.release_created == 'true'
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Move release to the new Release
