@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.2](https://github.com/denniskasper/iso-bizzarrini/compare/v0.20.1...v0.20.2) (2026-12-25)
+
+
+### Fixed
+
+* keep sheet text in its own report cell ([ea6ad33](https://github.com/denniskasper/iso-bizzarrini/commit/ea6ad33fa7e1015b73bdea672a3b5f8b73afb231))
+
 ## [0.20.1](https://github.com/denniskasper/iso-bizzarrini/compare/v0.20.0...v0.20.1) (2026-12-25)
 
 
