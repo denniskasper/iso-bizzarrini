@@ -70,6 +70,42 @@ being pointed at — so a Position being read is named off the sheet as a chip i
 ultramarine with paper white on it (`mark-contrast`), at the same 6.3:1. A Mark is not themed: it
 only ever sits on paper.
 
+**A Mark at rest is a hint, and the full ring is for the one being pointed at.** The factory
+printed a number and no blue circle, and a sheet carrying eighty full rings is a sheet of rings
+with a drawing behind it. So a Mark nobody is pointing at is a thin ring at half the ultramarine
+(`mark-quiet`) with nothing inside it, never thinner than a pixel. It becomes the full ring with
+its wash under a pointer, on keyboard focus, as one of the numbers the drawing has been asked
+about, and on every Mark while an Editor is placing and moving them. The Mark being read is
+heavier still, as it always was. `mark-quiet` is deliberately under the 3:1 bar, like
+`mark-receded` and for a like reason: it is not the information, and the number inside it is
+printed in ink.
+
+**A typed number looks like the print it stands in for.** Where the club types a Position's number
+on a Mark, because the print cannot be read or runs sideways to the drawing, the disc is the
+sheet's own paper and the digits its own ink, both read off the scan (`--mark-paper`,
+`--sheet-ink`), inside the same ultramarine ring as a Mark that is not typed, and under the same
+wash once it is pointed at. The digits are lettered as the factory's are — heavy, narrow, over half the ring tall —
+and the print's colour, bare or under the wash as the print beside them is. A sheet is never
+paper white, and a white disc with thin digits reads as a sticker on it.
+Switching Typed numbers on changes which way up the numbers are and nothing else about how the
+sheet looks.
+
+**A drawing's page takes the window.** Every other page is read at one width, the chrome's
+(`--width-page`). A Tavola's page opens to the window (`--width-page-wide`) for the drawing and
+its facing page: the sheet takes everything the facing page does not need, the page's name is
+one line over it, and the spread ends above the foot of the window, so the whole sheet is on
+the screen before anything is scrolled. What is under it goes back to the width a line is
+read at. What is at the number being read has the column beside the drawing to itself, the height
+of the window, so a Part's details are read beside the sheet and not in half a column. The parts
+of the sheet are a frame of their own that scrolls by itself. Under a sheet wider than it is tall
+the frame is as wide as the drawing and about a third of the spread's height, the list first in
+it, until a window is 150rem wide. A sheet taller than it is wide needs little of a wide window's
+width and all of its height, so from 75rem its parts stand in a third column instead, as tall as
+the drawing. On a phone nothing stands beside anything: the drawing, the reading, the parts, down
+one page. The drawing's own controls show while the pointer
+is over the sheet or the keyboard is in it, and leave its corner clear otherwise; under a thumb
+they always show.
+
 **A failure is red, and red is nothing else.** `alarm` is text only — never a fill at rest, never
 decoration, and the colour of one kind of action only, the kind that cannot be undone — so the
 one red thing on a screen is the thing that went wrong.
@@ -96,7 +132,8 @@ name; on a phone it stacks under the logo, so the row keeps its height and its c
 touch size, and the logo scales down rather than the header wrapping. Nothing is mounted at
 deploy time: every system serves the logo itself.
 
-**One value is deliberately under the bar, and it is a state the member switched on.** When a
+**Two values are deliberately under the bar.** One is a Mark at rest (`mark-quiet`, above), a
+hint round a number printed in ink. The other is a state the member switched on. When a
 member asks to see a Sub-assembly on a drawing, the circles that are *not* in it recede to
 `--mark-receded` — the Mark's ultramarine at 30%, which measures 1.6:1 on paper and clears
 nothing. That is the point: it is the navigator's scrim applied to circles instead of to the
@@ -107,8 +144,15 @@ control brings the sheet back. A mark that a member has not asked to have recede
 **Built for a garage.** This is the actual usage context, not an accessibility afterthought.
 Nothing interactive is under 44px in either dimension — `--spacing-control`, and the one place
 that figure is also written as a number is `MARK_TOUCH` in the drawing viewer, which has to do
-the arithmetic in the drawing's own pixels and cannot read a token to do it. Body text clears
-4.5:1 against its surface and non-text marks clear 3:1, including the faintest tokens. The focus
+the arithmetic in the drawing's own pixels and cannot read a token to do it. **One exception**: a
+cell of the table of every number under a drawing is 32px tall where there is a mouse and no
+screen to touch (`--spacing-control-compact`; `pointer: fine` and no `any-pointer: coarse`), because
+two hundred numbers at full height are a screen of their own. It keeps its 44px width, and
+wherever a finger can reach it — a phone, or a laptop with a touch screen — it is a control like
+any other.
+Body text clears
+4.5:1 against its surface and non-text marks clear 3:1, including the faintest tokens and
+excepting the two named above. The focus
 ring is 3px of ink — the text colour, graphite on the white page and white on graphite — so it is
 the strongest contrast the surface has (14.6:1 on white, 13.7:1 on graphite) and can never read
 as the accent or a Mark. A Mark is focused on paper in both themes and always takes the graphite

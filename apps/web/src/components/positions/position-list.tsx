@@ -12,6 +12,11 @@ import type { Position } from '@/lib/api';
  * drawing does not show wears a broken rule, which is a printer's own way of saying "listed
  * here, not on the plate".
  *
+ * **Set as a table, in columns**, so the eye runs down them as it does down a printed index, and
+ * the cells are no taller than a pointer needs: a hand on a phone still gets the full control.
+ * The words are not gone, only out of the way — a pointer resting on a number is told what sits
+ * at it — and the one mark that needs explaining is shown beside its explanation, not described.
+ *
  * **Selecting one reads it and leaves the drawing where it is.** Being taken to a circle is what
  * the index beside the sheet does (story 47), because there the drawing is on the screen and the
  * movement is the answer; from down here the sheet is above the member and a drawing that panned
@@ -27,6 +32,7 @@ export function PositionList({
   onSelect,
   picking = null,
   action,
+  titles = null,
 }: {
   positions: Position[];
   selectedPositionId: string | null;
@@ -41,6 +47,8 @@ export function PositionList({
   } | null;
   /** Whatever this screen offers about the sheet as a whole — the Editor's way in. */
   action?: ReactNode;
+  /** What sits at each number, by Position, for a pointer resting on one; `null` until known. */
+  titles?: ReadonlyMap<string, string> | null;
 }) {
   const anyUndrawn = positions.some((position) => position.marks.length === 0);
 
@@ -48,34 +56,48 @@ export function PositionList({
     <section aria-labelledby="positions">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
         <div>
-          <h2 id="positions" className="label">
+          <h2 id="positions" className="label flex items-baseline gap-3">
             Every number on this drawing
+            {positions.length > 0 && (
+              <span className="tag tabular font-normal">{positions.length}</span>
+            )}
           </h2>
           <p className="mt-2 max-w-measure text-sm text-pretty text-muted">
             {positions.length === 0
               ? 'No positions recorded yet.'
-              : anyUndrawn
-                ? 'A broken rule means the number is listed but the drawing does not show it.'
-                : 'Every number the factory printed on this drawing.'}
+              : picking
+                ? 'Every number the factory printed on this drawing.'
+                : 'Select a number to read what sits at it.'}
           </p>
         </div>
         {action}
       </div>
 
       {positions.length > 0 && (
-        <ul className="mt-6 flex flex-wrap gap-2 border-t border-line pt-6">
+        <ul className="number-grid mt-5 border-t border-line pt-5">
           {positions.map((position) => (
-            <li key={position.id}>
+            // A number too long for one column, `12 bis`, takes two.
+            <li key={position.id} className={position.number.length > 3 ? 'col-span-2' : undefined}>
               <PositionChip
+                cell
                 position={position}
                 selected={
                   picking ? picking.picked.has(position.id) : position.id === selectedPositionId
                 }
                 onSelect={picking ? picking.onPick : onSelect}
+                title={titles?.get(position.id)}
               />
             </li>
           ))}
         </ul>
+      )}
+
+      {/* The one mark in the table that needs saying, shown as it is drawn. */}
+      {anyUndrawn && (
+        <p className="mt-4 flex items-center gap-2 text-sm text-muted" data-testid="number-key">
+          <span aria-hidden className="number-key" />
+          Listed by the catalog, but not on the drawing
+        </p>
       )}
     </section>
   );

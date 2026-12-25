@@ -2,6 +2,7 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import { SignInLink } from '@/components/sign-in-link';
 import { Button } from '@/components/ui/button';
 import { useSession, useSignOut } from '@/lib/session';
+import { cn } from '@/lib/utils';
 
 /**
  * Sign in, or sign out. In the chrome, at the smallest size that is still 44px to touch.
@@ -13,7 +14,12 @@ import { useSession, useSignOut } from '@/lib/session';
  * whole point of an explicit sign-out (story 15): it is for a shared computer in a workshop, and
  * on a shared computer the useful question is not "is somebody signed in" but "who".
  */
-export function SessionControl() {
+export function SessionControl({
+  close = false,
+}: {
+  /** Set closer at a desk, for the one row that is otherwise wider than the page. */
+  close?: boolean;
+}) {
   const { signedIn, account, isPending } = useSession();
   const signOut = useSignOut();
   const here = useRouterState({ select: (state) => state.location.href });
@@ -35,20 +41,25 @@ export function SessionControl() {
   }
 
   return (
-    <div className="flex items-center gap-1">
+    <div className={cn('flex items-center gap-1', close && 'lg:gap-0')}>
       {/*
         Whose session this is — and, since the name is the one thing in the chrome that is
         about the person, the way to their own Membership (ADR 0004). A phone's chrome has no
         room for a name; there the way in is the foot of the page, where it is on every screen.
       */}
       {account !== null && (
-        <Button asChild variant="ghost" className="hidden sm:inline-flex">
+        <Button asChild variant="ghost" className={cn('hidden sm:inline-flex', close && 'lg:px-3')}>
           <Link to="/membership">
-            <span className="max-w-40 truncate">{account.name}</span>
+            <span className={cn('max-w-40 truncate', close && 'lg:max-w-28')}>{account.name}</span>
           </Link>
         </Button>
       )}
-      <Button variant="ghost" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
+      <Button
+        variant="ghost"
+        className={cn(close && 'lg:px-3')}
+        disabled={signOut.isPending}
+        onClick={() => signOut.mutate()}
+      >
         Sign out
       </Button>
     </div>

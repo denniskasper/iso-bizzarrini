@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
+import { Camera, ListChecks, MapPin, Pencil, Plus, Search, X } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import { ListingCorrection } from '@/components/editor/listing-correction';
 import { PartCorrection } from '@/components/editor/part-correction';
 import { PartLookup } from '@/components/editor/part-lookup';
@@ -40,6 +41,10 @@ import { usePositionListings, useRereadListings } from '@/lib/parts';
  * That last one is why the button no longer says "Remove". A Listing and a Part are different
  * things to remove, one of them is recoverable in a press and the other takes an evening's work
  * off drawings nobody is looking at, and a button that did not say which was a trap.
+ *
+ * **And the panel says what it is for.** Its heading is what is done here, and every part's
+ * actions stand under how far they reach: the part itself, on every drawing that lists it, or
+ * its place on this one. Buttons, ruled like every other, so nothing here reads as a caption.
  */
 
 /** Which of a listed Part's panels is open, if any. One thing at a time, deliberately. */
@@ -152,9 +157,20 @@ export function ListingPanel({
        * "position" in it: the panel beside the drawing is *the* Position on this screen, and two
        * regions a screen reader announces as "Position…" would be one thing said twice.
        */}
-      <h2 id="listings" className="label">
-        What sits at <span className="tabular">{position.number}</span>
+      <h2 id="listings" className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xl">
+        Record or correct what sits at
+        {/* The Mark's blue, as the number wears it beside the drawing: the same number. */}
+        <span className="tabular rounded-sm bg-mark px-2 text-mark-contrast">
+          {position.number}
+        </span>
       </h2>
+      <p className="mt-2 max-w-measure text-sm text-pretty text-muted">
+        {listings.isPending
+          ? 'Reading what is recorded here…'
+          : listedHere.length === 0
+            ? 'Nothing is recorded at this number yet. Record the part that sits here, and it is what a member reads beside the drawing.'
+            : 'Every part recorded at this number, and what can be changed about each. What is recorded here is what a member reads beside the drawing.'}
+      </p>
 
       {/* What is already here, with a way back out of every mistake that can be made in it. */}
       {listedHere.length > 0 && (
@@ -178,30 +194,36 @@ export function ListingPanel({
       {remove.isError && <Refusal>{remove.error.message}</Refusal>}
 
       {adding === null ? (
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <Button
-            onClick={() => {
-              setWorking(null);
-              setAdding('record');
-            }}
-          >
-            Record a part here
-          </Button>
-          {/*
-           * **The other half of story 103, and the one ticket 06 could not reach.** A part used
-           * on six drawings stays one part, so listing it again names it — and until this
-           * existed, the only thing that could name an existing Part was a Catalog Number
-           * collision, which a part with no number can never have.
-           */}
-          <Button
-            variant="ghost"
-            onClick={() => {
-              setWorking(null);
-              setAdding('find');
-            }}
-          >
-            List a part the archive already has
-          </Button>
+        <div role="group" aria-label="Add a part at this number" className="mt-5">
+          <p className="label">
+            {listedHere.length > 0 ? 'Another part at this number' : 'A part at this number'}
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <Button
+              onClick={() => {
+                setWorking(null);
+                setAdding('record');
+              }}
+            >
+              <Plus aria-hidden />
+              Record a part here
+            </Button>
+            {/*
+             * **The other half of story 103, and the one ticket 06 could not reach.** A part used
+             * on six drawings stays one part, so listing it again names it — and until this
+             * existed, the only thing that could name an existing Part was a Catalog Number
+             * collision, which a part with no number can never have.
+             */}
+            <Button
+              onClick={() => {
+                setWorking(null);
+                setAdding('find');
+              }}
+            >
+              <Search aria-hidden />
+              List a part the archive already has
+            </Button>
+          </div>
         </div>
       ) : adding === 'find' ? (
         <>
@@ -310,10 +332,11 @@ function Listed({
   };
 
   /** A button that opens one of this row's panels, or closes it if it is the one already open. */
-  const toggle = (kind: Working['kind'], label: string, opened: string) => (
+  const toggle = (kind: Working['kind'], icon: ReactNode, label: string, opened: string) => (
     <Button
-      variant="ghost"
       aria-expanded={open(kind)}
+      // The one that is open stays ruled in ink, so it is plain which panel is the one below.
+      className="aria-expanded:border-text aria-expanded:bg-surface"
       onClick={() =>
         onWork(
           open(kind)
@@ -324,40 +347,51 @@ function Listed({
         )
       }
     >
+      {icon}
       {open(kind) ? opened : label}
     </Button>
   );
 
   return (
-    <li className="border-b border-line py-3" data-testid="listed-row">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <p className="text-pretty">
-          {listing.part.nameEn ?? listing.part.nameIt}
-          {listing.part.catalogNumber !== null && (
-            <span className="tabular ml-4 text-sm text-muted">{listing.part.catalogNumber}</span>
+    <li className="border-b border-line py-5" data-testid="listed-row">
+      <p className="text-lg text-pretty">
+        {listing.part.nameEn ?? listing.part.nameIt}
+        {listing.part.catalogNumber !== null && (
+          <span className="tabular ml-4 text-sm text-muted">{listing.part.catalogNumber}</span>
+        )}
+        <span className="tag ml-4">
+          {listing.drawn ? 'Drawn' : 'Not drawn'}
+          {listing.quantityPerCar !== null && (
+            <span className="tabular"> · ×{listing.quantityPerCar}</span>
           )}
-          <span className="tag ml-4">
-            {listing.drawn ? 'Drawn' : 'Not drawn'}
-            {listing.quantityPerCar !== null && (
-              <span className="tabular"> · ×{listing.quantityPerCar}</span>
-            )}
-          </span>
-        </p>
-        <span className="flex flex-wrap items-center gap-1">
-          {toggle('part', 'Correct the part', 'Done with the part')}
-          {toggle('photographs', 'Photographs', 'Done with photographs')}
-          {toggle('where', 'Where it sits', 'Done with where it sits')}
-          {toggle('record', 'Specifications, fits, equivalents, sources', 'Done with this part')}
+        </span>
+      </p>
+
+      {/* Under how far each reaches, which is the thing an Editor has to know before pressing. */}
+      <div className="mt-4 flex flex-wrap gap-x-10 gap-y-5">
+        <Reach label="The part itself, on every drawing that lists it">
+          {toggle('part', <Pencil aria-hidden />, 'Correct the part', 'Done with the part')}
+          {toggle('photographs', <Camera aria-hidden />, 'Photographs', 'Done with photographs')}
+          {toggle(
+            'record',
+            <ListChecks aria-hidden />,
+            'Specifications, fits, equivalents, sources',
+            'Done with this part',
+          )}
+        </Reach>
+        <Reach label="Its place on this drawing only">
+          {toggle('where', <MapPin aria-hidden />, 'Where it sits', 'Done with where it sits')}
           {/*
            * **Named for what it removes.** This takes the Part off this number and leaves
            * the Part alone — it may well be listed on five other drawings, and removing one
            * appearance is not removing the thing. Removing the thing is inside "Correct the
            * part", where the archive can refuse it while anything still lists it.
            */}
-          <Button variant="ghost" disabled={busy} onClick={onRemove}>
+          <Button disabled={busy} onClick={onRemove}>
+            <X aria-hidden />
             Remove from this position
           </Button>
-        </span>
+        </Reach>
       </div>
 
       {open('part') && (
@@ -379,6 +413,16 @@ function Listed({
       )}
       {open('record') && <PartRecordEditor part={listing.part} />}
     </li>
+  );
+}
+
+/** A part's actions that reach the same distance, under the words that say how far that is. */
+function Reach({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div role="group" aria-label={label}>
+      <p className="label">{label}</p>
+      <div className="mt-2 flex flex-wrap gap-2">{children}</div>
+    </div>
   );
 }
 

@@ -33,8 +33,10 @@ async function expectEditorsTools(page: Page, offered: boolean): Promise<void> {
   // Recording what sits at a number, and what goes with it, once a number is chosen.
   await markFor(page, '1').first().click();
   await expect(page.getByTestId('selected-position')).toHaveText('1');
-  await expect(page.getByRole('heading', { name: /^What sits at/ })).toHaveCount(count);
-  await expect(page.getByRole('heading', { name: /^What goes with/ })).toHaveCount(count);
+  await expect(page.getByRole('heading', { name: /^Record or correct what sits at/ })).toHaveCount(
+    count,
+  );
+  await expect(page.getByRole('heading', { name: /^Record what goes with/ })).toHaveCount(count);
 }
 
 test('a Member reads the archive without being offered an Editor’s tools', async ({ page }) => {

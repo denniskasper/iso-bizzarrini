@@ -5,7 +5,7 @@
  * the same rule the Club site is being rebuilt to satisfy. Latin only: this platform is English.
  * The heading face is the Club website's Raleway at its one weight, 500, and ships in no other.
  */
-@import '@fontsource-variable/open-sans/wght.css';
+@import '@fontsource-variable/open-sans/standard.css';
 @import '@fontsource/raleway/latin-500.css';
 @import '@fontsource/ibm-plex-mono/latin-400.css';
 @import '@fontsource/ibm-plex-mono/latin-500.css';
@@ -296,6 +296,74 @@
   }
 
   /*
+   * **The page's frame.** Every page is read at one width, the chrome's. A drawing is not read,
+   * it is looked at, and the screen it is on is the one place the frame opens to the window: the
+   * sheet takes everything the facing page does not need. What is under the spread — numbers to
+   * press, panels to type in — goes back to the width a line is read at (`page-column`).
+   */
+  .page-frame {
+    max-width: var(--width-page);
+  }
+
+  .page-frame:has(.tavola-page) {
+    max-width: var(--width-page-wide);
+  }
+
+  .page-column {
+    max-width: calc(var(--width-page) - 2 * var(--spacing-gutter));
+    margin-inline: auto;
+  }
+
+  /* The sheet's name over where it sits; one line across the spread where there is a beside. */
+  .tavola-head {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .tavola-title {
+    display: flex;
+    flex-direction: column;
+    row-gap: --spacing(1);
+    margin-top: --spacing(2);
+  }
+
+  @media (width >= 64rem) {
+    /*
+     * **The drawing starts as high as it can.** The page's own top margin is for a heading that
+     * opens a page of text; here the heading is one line and the drawing is the page. From the
+     * chrome to the spread is `--tavola-lead`, which the spread leaves free at the foot of
+     * the window too — so the whole sheet and the whole facing page are on the screen the moment
+     * the page opens, before anything has been scrolled.
+     */
+    .tavola-page {
+      --tavola-lead: calc(--spacing(6) + var(--spacing-control) + --spacing(4));
+      /* No cap on its own page: a larger screen is a larger drawing. */
+      --drawing-tallest: 200rem;
+
+      margin-top: calc(--spacing(6) - --spacing(14));
+    }
+
+    .tavola-head {
+      flex-flow: row wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      column-gap: --spacing(8);
+      min-height: var(--spacing-control);
+    }
+
+    .tavola-where {
+      order: 2;
+    }
+
+    .tavola-title {
+      flex-flow: row wrap;
+      align-items: baseline;
+      column-gap: --spacing(4);
+      margin-top: 0;
+    }
+  }
+
+  /*
    * The light table: the stage one drawing is read on.
    *
    * Tall, because the drawing is the hero and the sheet is landscape — but bounded, so that on a
@@ -324,12 +392,61 @@
   }
 
   /*
-   * Beside its facing page, the drawing stays in view below the chrome while the parts beside it
-   * are scrolled, so a number read in the column can be found on the sheet without scrolling back
-   * up to it. No taller than the window then leaves room for, or its foot would be out of reach.
+   * Beside its facing page, the drawing stays in view below the chrome while the text by it is
+   * scrolled, so a number read there can be found on the sheet without scrolling back up to it.
+   * No taller than the window then leaves room for, or its foot would be out of reach.
    */
   /* `min-width: 0` because this is the grid item now, not the drawing: without it a sheet zoomed
      past the frame would widen the column it is meant to be cropped by. */
+  /* The number being read. It is also what the card for a pointed-at circle is placed against,
+     at any width. */
+  .facing-page-column {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* The parts of the sheet: a grid item of the spread at every width, so never wider than it. */
+  .facing-page {
+    min-width: 0;
+  }
+
+  /* Where the card for a pointed-at circle is shown: across the top of the column. */
+  .card-host {
+    inset-inline: 0;
+  }
+
+  /* Only where the reading has a pane of its own to run out of. */
+  .facing-more {
+    display: none;
+  }
+
+  /*
+   * The head of the sheet's parts: what the list is, how many numbers it has, and in a pane of
+   * its own the way up and down it. Down a phone's page it is simply the list's heading.
+   */
+  .sheet-parts-head {
+    display: flex;
+    align-items: baseline;
+    column-gap: --spacing(3);
+  }
+
+  /* One line in the narrowest pane: a head that wraps is two heads' height over every row. */
+  .sheet-parts-head > :not(.parts-jump-in-head) {
+    white-space: nowrap;
+  }
+
+  /* The arrows in it, each in a place of its own, so one arriving never moves the other. */
+  .parts-jump-in-head {
+    display: flex;
+    margin-inline-start: auto;
+  }
+
+  .parts-jump-in-head > * {
+    width: var(--spacing-control);
+    height: var(--spacing-control);
+  }
+
   .drawing-column {
     display: flex;
     min-width: 0;
@@ -340,7 +457,7 @@
   /* Where a jump up or down the parts lands (issue #213): clear of the chrome above, and off the
      window's foot below, by the same gap the drawing keeps from the chrome. */
   .parts-jump-target {
-    scroll-margin-top: calc(var(--chrome-height, 0px) + --spacing(6));
+    scroll-margin-top: calc(var(--pane-top, var(--chrome-height, 0px)) + --spacing(6));
     scroll-margin-bottom: --spacing(6);
   }
 
@@ -359,7 +476,7 @@
   }
 
   .parts-jump-top {
-    top: calc(var(--chrome-height, 0px) + --spacing(4));
+    top: calc(var(--pane-top, var(--chrome-height, 0px)) + --spacing(4));
   }
 
   .parts-jump-top > * {
@@ -374,19 +491,165 @@
     bottom: 0;
   }
 
-  /* The column sticks rather than the drawing, so the tools under the sheet stay with it; the
-     drawing takes whatever height they leave. */
+  /* The column sticks rather than the drawing, so what is under the sheet in it stays with it;
+     the drawing takes whatever height that leaves. On a Tavola's own page the spread is what has
+     the height, and the column is a cell of it (`.tavola-spread > .drawing-column`). */
   @media (width >= 64rem) {
     .drawing-column {
       position: sticky;
       top: calc(var(--chrome-height, 0px) + 1.5rem);
-      height: clamp(20rem, calc(100dvh - var(--chrome-height, 0px) - 3rem), 56rem);
+      /* The window under the chrome, less what the page keeps above the spread. Capped where
+         the drawing is one thing among others on a page of text; not on the drawing's own page. */
+      height: clamp(
+        20rem,
+        calc(100dvh - var(--chrome-height, 0px) - var(--tavola-lead, 1.5rem) - 1.5rem),
+        var(--drawing-tallest, 56rem)
+      );
     }
 
     .drawing-column > .drawing-stage.drawing-beside {
       flex: 1;
       min-height: 0;
       height: auto;
+    }
+
+    /*
+     * **The sheet, its parts under it, and the reading beside them both** (issue #268). The
+     * spread is the height of the window under the chrome, less what the page keeps above it,
+     * so all three are on the screen before anything is scrolled and the drawing stays where it
+     * is while either pane is. The reading keeps the whole width a part is read in, and its
+     * column is that and the room its own scrollbar takes beside it.
+     *
+     * The parts take about a third of the height: a head and the few rows around the one being
+     * read, which is what a list that follows the drawing has to show. The drawing keeps the
+     * rest. That is height a sheet could have used on a laptop, and it is what the reading's
+     * whole column is paid for with: the sheet can still be zoomed, and opened to the screen.
+     */
+    .tavola-spread {
+      --pane-scrollbar: --spacing(6);
+
+      grid-template-columns: minmax(0, 1fr) calc(var(--width-part-panel) + var(--pane-scrollbar));
+      grid-template-rows: minmax(0, 1fr) max(10rem, 32%);
+      grid-template-areas:
+        'drawing reading'
+        'parts reading';
+      height: clamp(
+        20rem,
+        calc(100dvh - var(--chrome-height, 0px) - var(--tavola-lead, 1.5rem) - 1.5rem),
+        var(--drawing-tallest, 56rem)
+      );
+    }
+
+    /* The spread is what has the window's height here, and the drawing what its row leaves. */
+    .tavola-spread > .drawing-column {
+      position: static;
+      grid-area: drawing;
+      height: auto;
+      min-height: 0;
+    }
+
+    .tavola-spread > .facing-page-column {
+      grid-area: reading;
+      min-height: 0;
+    }
+
+    .tavola-spread > .facing-page {
+      grid-area: parts;
+      min-height: 0;
+    }
+
+    /*
+     * **Three columns where the sheet leaves room for them**: the drawing, what is at the number
+     * being read, and the parts of the sheet, each the whole height of the window. A sheet taller
+     * than it is wide needs little of a wide window's width and every pixel of its height, so
+     * its parts stand beside it and not under it. Which sheets and which windows is decided in
+     * the page (`useThreeColumns`); this is only what it looks like.
+     */
+    .tavola-spread[data-columns='3'] {
+      --facing-column: clamp(22rem, 27vw, 28rem);
+
+      grid-template-columns:
+        minmax(0, 1fr)
+        calc(var(--facing-column) + var(--pane-scrollbar))
+        var(--facing-column);
+      grid-template-rows: minmax(0, 1fr);
+      grid-template-areas: 'drawing reading parts';
+    }
+
+    .facing-reading,
+    .facing-page {
+      overflow-y: auto;
+      scrollbar-gutter: stable;
+      scrollbar-width: thin;
+    }
+
+    /*
+     * **What is at the number**, set on the page itself, as everything read on this screen is,
+     * and the whole height of its column: a long reading scrolls there, and fades out at the
+     * foot while there is more.
+     */
+    .facing-reading {
+      flex: 1 1 0;
+      min-height: 0;
+      /* Room for a focus ring at its left, which a pane would otherwise clip. At its right the
+         scrollbar stays inside the column's own edge, a gap away from the text: together they
+         take what the column was given for them, whether or not there is anything to scroll. */
+      margin-inline-start: --spacing(-2);
+      padding-inline: --spacing(2) --spacing(3);
+    }
+
+    /* The room the fade stands over once the reading has been scrolled to its end. */
+    .facing-reading > :first-child {
+      padding-bottom: --spacing(8);
+    }
+
+    .facing-more {
+      display: block;
+      position: sticky;
+      bottom: 0;
+      height: --spacing(8);
+      margin-top: --spacing(-8);
+      background-image: linear-gradient(to bottom, transparent, var(--surface));
+      pointer-events: none;
+    }
+
+    /*
+     * **The parts of the sheet, in a frame of their own**: ruled all round and a step off the
+     * page, so the list that scrolls is plainly a different thing from the drawing over it and
+     * the reading beside it. Their head stays at the top of the frame, so what pins to the top of
+     * the list, or is brought into view under it, clears the head.
+     */
+    .facing-page {
+      --pane-top: calc(var(--spacing-control) + --spacing(2));
+      --pane-inset: --spacing(4);
+
+      padding-inline: var(--pane-inset) --spacing(2);
+      background-color: var(--surface-raised);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-md);
+    }
+
+    /* The gaps at the frame's top and foot belong to what is scrolled, not to the pane. The parts
+       need none at the top: their head is the top of the frame. */
+    .facing-page > * {
+      padding-bottom: --spacing(5);
+    }
+
+    .facing-page > * > :first-child:not(.sheet-parts) {
+      padding-top: --spacing(5);
+    }
+
+    .facing-page .sheet-parts-head {
+      position: sticky;
+      top: 0;
+      z-index: 4;
+      align-items: center;
+      min-height: var(--pane-top);
+      /* The whole width of the frame, so no row shows beside it as it passes under. */
+      margin-inline: calc(var(--pane-inset) * -1) --spacing(-2);
+      padding-inline: var(--pane-inset) --spacing(1);
+      background-color: var(--surface-raised);
+      border-bottom: 1px solid var(--line);
     }
   }
 
@@ -639,33 +902,70 @@
     touch-action: none;
   }
 
+  /*
+   * **At rest a ring is a hint**: thin, at half the Mark's colour, with nothing in it. The
+   * factory printed a number and no blue circle, and the sheet is read first; the ring is there
+   * to say a number can be pointed at.
+   */
   .drawing-mark::before {
     content: '';
     box-sizing: border-box;
     width: var(--mark-ring);
     height: var(--mark-ring);
-    border: calc(var(--mark-ring) / 14) solid var(--mark);
+    /* Never thinner than a pixel: on a whole sheet in a small window the ring is a dozen
+       pixels across, and a hint that cannot be seen is not one. */
+    border: max(1px, calc(var(--mark-ring) / 22)) solid var(--mark-quiet);
     border-radius: 50%;
-    background-color: var(--mark-wash);
+    background-color: transparent;
     transition:
       background-color 120ms var(--ease-out-quick),
+      border-color 120ms var(--ease-out-quick),
       border-width 120ms var(--ease-out-quick);
+  }
+
+  /*
+   * **Pointed at, it is the full ring and its wash**: under a pointer, on keyboard focus, as one
+   * of the numbers the drawing has been asked about, and on every circle while an Editor is
+   * placing and moving them, which is work done on the rings themselves.
+   */
+  .drawing-mark:hover::before,
+  .drawing-mark:focus-visible::before,
+  .drawing-mark[data-lit='true']::before,
+  :where(.drawing-marks[data-see-through='true']) .drawing-mark::before {
+    border-width: max(1.5px, calc(var(--mark-ring) / 14));
+    border-color: var(--mark);
+    background-color: var(--mark-wash);
   }
 
   /*
    * **A typed number**, and the one place a Mark is a disc: an Illegible Mark (issue #234), whose
    * print has nothing to read, and every Mark on a Tavola with Typed numbers (issue #250), whose
-   * print runs sideways to the drawing. Paper white, with the Position's number typed upright in
-   * the Mark's ultramarine. The ring is kept, so it is still plainly one of the circles.
+   * print runs sideways to the drawing.
+   *
+   * **It looks like the circle beside it that is not typed.** Inside its ring every other
+   * circle shows the sheet's paper and the factory's number, heavy and dark; so this is the
+   * sheet's own paper, read off the scan round the Mark (`--mark-paper`), with the Position's
+   * number typed upright as heavy and as large as the factory printed it, in the sheet's own ink
+   * (`--sheet-ink`) — and under the same wash once it is pointed at. Switching a sheet to typed
+   * numbers turns its numbers upright and changes nothing else about how a circle looks. Until
+   * the scan has been read, and for one that cannot be, it is paper white and the ink a sheet is
+   * printed in.
    */
   .drawing-mark[data-typed='true']::before {
-    background-color: var(--paper);
+    background-color: var(--mark-paper, var(--paper));
+  }
+
+  .drawing-mark[data-typed='true']:hover::before,
+  .drawing-mark[data-typed='true']:focus-visible::before,
+  .drawing-mark[data-typed='true'][data-lit='true']::before {
+    background-color: var(--mark-paper, var(--paper));
+    background-image: linear-gradient(var(--mark-wash), var(--mark-wash));
   }
 
   /*
-   * The digits, laid on the ring rather than in the touch area, and sized to it: three of them
-   * (`102`) fill under two thirds of its width, inside even the heavy ring of the one being read,
-   * and a longer number shrinks to fit.
+   * The digits, laid on the ring rather than in the touch area, and sized to it: one or two fill
+   * the ring as the print's do, three (`102`) fill under two thirds of its width, inside even the
+   * heavy ring of the one being read, and a longer number shrinks to fit.
    * The ring is fixed to the sheet, so they keep their place on it at every magnification.
    */
   .drawing-mark-number {
@@ -675,19 +975,35 @@
     width: var(--mark-ring);
     height: var(--mark-ring);
     font-family: var(--font-sans);
-    font-size: calc(var(--mark-ring) * 1.1 / var(--mark-digits));
-    font-weight: 600;
+    font-size: calc(var(--mark-ring) * 1.28 / var(--mark-digits));
+    /* Heavy and narrow, as the factory lettered its numbers: tall digits that fill the ring's
+       height without filling its width. */
+    font-weight: 650;
+    font-stretch: 75%;
     font-variant-numeric: tabular-nums;
     line-height: 1;
     white-space: nowrap;
-    color: var(--mark);
+    color: var(--sheet-ink, var(--paper-ink));
     pointer-events: none;
   }
 
-  /* Still white when it is being read or receded, which repaint a ring's inside further down. */
-  .drawing-mark[data-typed='true'][data-selected='true']::before,
+  /* Under the ring's wash, as the factory's number then is: the print is seen through that
+     tint, a little lighter and bluer than bare ink, and so are these. */
+  .drawing-mark:is(:hover, :focus-visible, [data-lit='true'], [data-selected='true'])
+    .drawing-mark-number {
+    color: color-mix(in srgb, var(--mark) 12%, var(--sheet-ink, var(--paper-ink)));
+  }
+
+  /* Still paper when it is being read or receded, which repaint a ring's inside further down:
+     the one being read under the heavier blue every circle being read wears, a receded one bare. */
+  .drawing-mark[data-typed='true'][data-selected='true']::before {
+    background-color: var(--mark-paper, var(--paper));
+    background-image: linear-gradient(var(--mark-held), var(--mark-held));
+  }
+
   .drawing-mark[data-typed='true'][data-subdued='true']::before {
-    background-color: var(--paper);
+    background-color: var(--mark-paper, var(--paper));
+    background-image: none;
   }
 
   .drawing-mark[data-typed='true'][data-subdued='true'] .drawing-mark-number {
@@ -699,7 +1015,8 @@
    * a ring can be aimed at the digits the factory printed underneath. Solid again for reading.
    */
   .drawing-marks[data-see-through='true'] .drawing-mark[data-typed='true']::before {
-    background-color: var(--paper-see-through);
+    background-color: color-mix(in oklch, var(--mark-paper, var(--paper)) 35%, transparent);
+    background-image: none;
   }
 
   .drawing-marks[data-see-through='true'] .drawing-mark[data-typed='true'] .drawing-mark-number {
@@ -902,6 +1219,23 @@
   }
 
   /*
+   * **On a drawing it is there when the drawing is being worked on, and not otherwise.** With a
+   * mouse the panel shows while the pointer is over the sheet or the keyboard is in it, and
+   * leaves the corner clear the rest of the time: a sheet that fills its frame has parts and
+   * numbers under that corner, and a member reading the columns beside it is looking at the
+   * drawing, not using it. Under a thumb it always shows, since a thumb cannot hover.
+   */
+  @media (hover: hover) and (pointer: fine) {
+    .drawing-stage > .instrument-rail {
+      transition: opacity 150ms var(--ease-out-quick);
+    }
+
+    .drawing-stage:not(:hover, :has(:focus-visible)) > .instrument-rail {
+      opacity: 0;
+    }
+  }
+
+  /*
    * A photograph of a Part — **the check no part number can give anybody.**
    *
    * `contain` and not `cover`, which is the whole decision here: a member is comparing a *shape*
@@ -996,7 +1330,7 @@
    */
   .sheet-line {
     /* Brought into view clear of the chrome, when a circle on the drawing is read (`show`). */
-    scroll-margin-top: calc(var(--chrome-height, 0px) + --spacing(6));
+    scroll-margin-top: calc(var(--pane-top, var(--chrome-height, 0px)) + --spacing(6));
     scroll-margin-bottom: --spacing(6);
     display: grid;
     /* Wide enough for the longest thing a factory ever printed in this column — `210 S`,
@@ -1016,6 +1350,50 @@
 
   .sheet-line:hover {
     background-color: var(--surface-sunken);
+  }
+
+  /*
+   * **Every number on a sheet, as a table of them** under its drawing: columns of one width, so
+   * the eye runs down them as down a printed index, and a number is where its neighbours say it
+   * will be.
+   *
+   * A cell is a control under a thumb and shorter under a pointer, which is the one place this
+   * archive lets a target drop below the garage floor: two hundred of them at full size are a
+   * keypad a screen tall, and a member at a desk scrolled past it to reach what was under it.
+   * It keeps the control's width either way.
+   */
+  .number-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--spacing-control), 1fr));
+    gap: --spacing(1.5);
+  }
+
+  .number-cell {
+    width: 100%;
+    height: var(--spacing-control);
+    padding-inline: --spacing(1);
+  }
+
+  /* Only where no finger can reach it: a laptop with a touch screen is still a screen that is
+     touched, and keeps the full height. */
+  @media (pointer: fine) and (not (any-pointer: coarse)) {
+    .number-grid {
+      gap: --spacing(1);
+    }
+
+    .number-cell {
+      height: var(--spacing-control-compact);
+    }
+  }
+
+  /* The broken rule a number wears when the drawing does not show it, beside what it means. */
+  .number-key {
+    flex: none;
+    width: --spacing(5);
+    height: --spacing(5);
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius-md);
+    background-color: var(--surface-raised);
   }
 
   /*

@@ -7,7 +7,10 @@ import { openFirstDrawing } from './support/archive.js';
  * the head of the facing page, one to the last row of the sheet's parts.
  *
  * The practice sheet is short, so the window is made shorter than its list instead: what decides
- * whether the arrows are there is the list against the window, and never the count of parts.
+ * whether the arrows are there is the list against what it is seen through, and never the count of
+ * parts. On a wide screen that is the list's own frame, under the drawing or in a column beside
+ * it, which scrolls by itself, and the arrows are in the head that stays at its top; on a phone
+ * it is the window, and each arrow hangs at the edge of it that it goes to.
  */
 
 function up(page: Page) {
@@ -18,19 +21,54 @@ function down(page: Page) {
   return page.getByRole('button', { name: 'To the end of the parts' });
 }
 
+/** The top and foot of what the list is seen through: its own pane, or the window under the chrome. */
+async function seenThrough(page: Page): Promise<{ top: number; bottom: number }> {
+  return page.getByTestId('facing-page').evaluate((pane) => {
+    if (getComputedStyle(pane).overflowY === 'auto') {
+      const box = pane.getBoundingClientRect();
+      return { top: box.top, bottom: box.bottom };
+    }
+    const chrome =
+      parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--chrome-height')) ||
+      0;
+    return { top: chrome, bottom: window.innerHeight };
+  });
+}
+
+/** Whether the parts have a pane of their own, by the drawing, rather than the page's scroll. */
+function besideTheDrawing(page: Page): Promise<boolean> {
+  return page
+    .getByTestId('facing-page')
+    .evaluate((pane) => getComputedStyle(pane).overflowY === 'auto');
+}
+
 /**
- * Where a button sits: centred on the list, and at the edge of the window it goes to — ↑ just
- * under the chrome, ↓ just above the window's foot.
+ * Where a button sits. Beside the drawing, in the head of the list, which is at the top of the
+ * parts' pane whatever has been scrolled under it, so it never covers a part's name. Under the
+ * drawing, centred on the list and at the edge it goes to of the window — ↑ just under the chrome,
+ * ↓ just above the window's foot.
  */
 async function expectAtTheEdge(page: Page, button: Locator, edge: 'top' | 'bottom') {
+  if (await besideTheDrawing(page)) {
+    const box = await button.boundingBox();
+    const head = await page.locator('.sheet-parts-head').boundingBox();
+    const { top } = await seenThrough(page);
+    expect(box && head).toBeTruthy();
+    if (!box || !head) {
+      return;
+    }
+    // At the pane's top, or a little under it while the list's own top is still in view.
+    expect(head.y - top).toBeGreaterThanOrEqual(0);
+    expect(head.y - top).toBeLessThan(32);
+    expect(box.y).toBeGreaterThanOrEqual(head.y);
+    expect(box.y + box.height).toBeLessThanOrEqual(head.y + head.height);
+    expect(box.x + box.width).toBeLessThanOrEqual(head.x + head.width);
+    return;
+  }
+
   const box = await button.boundingBox();
   const list = await page.getByTestId('sheet-parts').boundingBox();
-  const height = page.viewportSize()?.height ?? 0;
-  const chrome = await page.evaluate(
-    () =>
-      parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--chrome-height')) ||
-      0,
-  );
+  const { top: chrome, bottom: height } = await seenThrough(page);
   expect(box && list).toBeTruthy();
   if (!box || !list) {
     return;
@@ -46,12 +84,20 @@ async function expectAtTheEdge(page: Page, button: Locator, edge: 'top' | 'botto
   }
 }
 
-/** The top of the list just under the chrome, where a member scrolling down first meets it. */
+/** The top of the list just under the top of what it is seen through, where scrolling first meets it. */
 async function bringTheListIn(page: Page): Promise<void> {
   await page.getByTestId('sheet-parts').evaluate((list) => {
     const chrome =
       parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--chrome-height')) ||
       0;
+    const pane = list.closest<HTMLElement>('.facing-page');
+    if (pane && getComputedStyle(pane).overflowY === 'auto') {
+      // The facing page under the chrome first, then the list to the top of its own pane.
+      const column = pane.closest('.facing-page-column') ?? pane;
+      window.scrollBy(0, column.getBoundingClientRect().top - chrome - 8);
+      pane.scrollBy(0, list.getBoundingClientRect().top - pane.getBoundingClientRect().top - 8);
+      return;
+    }
     window.scrollBy(0, list.getBoundingClientRect().top - chrome - 8);
   });
 }
@@ -68,8 +114,11 @@ test('a list taller than the window can be jumped down and back up', async ({ pa
   await openFirstDrawing(page);
   await aShortWindow(page);
 
-  // Nothing while the list is not on the screen: the arrows never sit over the drawing.
-  await expect(down(page)).toBeHidden();
+  // Down a phone's page, nothing while the list is not on the screen: the arrows never sit over
+  // the drawing. In its frame by the drawing the list is on the screen from the start.
+  if (!(await besideTheDrawing(page))) {
+    await expect(down(page)).toBeHidden();
+  }
 
   await bringTheListIn(page);
   await expect(down(page)).toBeVisible();
@@ -92,8 +141,10 @@ test('a list taller than the window can be jumped down and back up', async ({ pa
   // The head of the facing page: the number box, which is scrolled to and not typed into.
   await expect(page.getByTestId('position-jump')).toBeInViewport();
   await expect(page.getByTestId('position-jump')).not.toBeFocused();
-  // Focus carries on from the head of the column, so the next Tab is the number box.
-  await expect(page.getByTestId('part-panel')).toBeFocused();
+  // Focus carries on from where the jump landed: the parts' own pane beside the drawing, and
+  // under it the head of the column, so the next Tab is the number box.
+  const beside = await besideTheDrawing(page);
+  await expect(page.getByTestId(beside ? 'facing-page' : 'part-panel')).toBeFocused();
   await expect(up(page)).toBeHidden();
 });
 

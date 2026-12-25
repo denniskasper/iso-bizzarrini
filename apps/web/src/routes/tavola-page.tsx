@@ -30,6 +30,7 @@ import { SubAssemblyList } from '@/components/positions/sub-assembly-list';
 import { WhatIsLeft } from '@/components/progress/what-is-left';
 import { Button } from '@/components/ui/button';
 import { DrawingViewer, type DrawingView } from '@/components/viewer/drawing-viewer';
+import { useThreeColumns } from '@/components/parts/facing-page';
 import {
   MarkCard,
   PositionCard,
@@ -64,17 +65,18 @@ const POINTER_LINGERS_MS = 120;
  *
  * **This is the surface the whole product is for**, and the sentence it completes is *choose
  * your car, open the drawing, click the position, read the part.* The last clause of that is
- * why the page is arranged in two columns: what a member reads sits **beside** the sheet and
+ * why the page is arranged as a spread: what a member reads sits **beside** the sheet and
  * never over or instead of it (story 44), so following a circle to the catalog number
  * beside it never means losing sight of the drawing it came from.
  *
- * **And the sentence reads backwards as well.** The right-hand column is the facing page of a
- * factory catalog — a number to type, the Part being read, then the sheet's own numbered index —
- * so a member who knows what something is called works down the text and is taken to its circle
- * (stories 46–48), exactly as a member who can see the circle is taken to the text.
+ * **And the sentence reads backwards as well.** Around the drawing is the facing page of a
+ * factory catalog — a number to type and the Part being read beside it, the sheet's own numbered
+ * index under it — so a member who knows what something is called works down the text and is
+ * taken to its circle (stories 46–48), exactly as a member who can see the circle is taken to
+ * the text.
  *
  * Nothing else competes. What the factory printed at the head of the sheet, and everything an
- * Editor does to it, is below the fold of the two columns.
+ * Editor does to it, is below the fold of the spread.
  */
 export function TavolaPage() {
   const { tavolaId } = useParams({ from: '/tavole/$tavolaId' });
@@ -120,7 +122,7 @@ export function TavolaPage() {
    */
   const [gapsAskedFor, setGapsAskedFor] = useState<string | null>(null);
   const view = useRef<DrawingView>(null);
-  /** The list beside the drawing, which a circle read on the sheet brings its row into view in. */
+  /** The list by the drawing, which a circle read on the sheet brings its row into view in. */
   const sheetIndex = useRef<SheetIndex>(null);
   const drawingColumn = useRef<HTMLDivElement>(null);
   /**
@@ -189,8 +191,42 @@ export function TavolaPage() {
   const [besideHost, setBesideHost] = useState<HTMLDivElement | null>(null);
   // The head of the facing page, which a long parts list jumps back up to (issue #213).
   const [panelHead, setPanelHead] = useState<HTMLDivElement | null>(null);
+  /** The pane the number being read is in, which goes back to its top for each new number. */
+  const readingPane = useRef<HTMLDivElement>(null);
   const beside = useBeside();
+  const threeColumns = useThreeColumns(data?.tavola.scan ?? null);
   const index = useTavolaListings(tavolaId);
+  /**
+   * What sits at each number, in a line, for a pointer resting on it in the table of numbers
+   * under the drawing. From the index the column beside the drawing has already asked for.
+   */
+  const listed = index.data?.listings;
+  const numberTitles = useMemo(() => {
+    if (!listed) {
+      return null;
+    }
+    const names = new Map<string, string[]>();
+    for (const listing of listed) {
+      const name = listing.part.nameEn ?? listing.part.nameIt ?? listing.part.catalogNumber;
+      if (listing.positionId !== null && name !== null) {
+        const here = names.get(listing.positionId) ?? [];
+        here.push(name);
+        names.set(listing.positionId, here);
+      }
+    }
+    return new Map(
+      (data?.positions ?? []).map((position) => {
+        const [first, ...others] = names.get(position.id) ?? [];
+        const what =
+          first === undefined
+            ? 'Nothing recorded yet'
+            : others.length === 0
+              ? first
+              : `${first}, and ${others.length} more`;
+        return [position.id, `${position.number} — ${what}`];
+      }),
+    );
+  }, [listed, data?.positions]);
 
   /**
    * **Checking what the machine read** (issue #34): asked only while an Editor has an Unchecked
@@ -210,6 +246,11 @@ export function TavolaPage() {
     () => (linked === undefined ? null : positionMatching(positions, linked)),
     [positions, linked],
   );
+  // A new number is read from its top, wherever the last one had been scrolled to.
+  const readingId = selectedPosition?.id ?? null;
+  useEffect(() => {
+    readingPane.current?.scrollTo({ top: 0 });
+  }, [readingId]);
   const selectedMark = selectedPosition
     ? markOn(selectedPosition, reading?.positionId === selectedPosition.id ? reading.markId : null)
     : null;
@@ -434,41 +475,74 @@ export function TavolaPage() {
 
   const { tavola } = data;
 
-  return (
-    <div className="animate-rise">
-      {/* Where this sheet sits, on one line: the car it belongs to, its number, its Category. */}
-      <p className="flex flex-wrap items-baseline gap-x-4 text-lg text-muted">
-        <Link
-          to="/models/$modelId"
-          params={{ modelId: tavola.model.id }}
-          className="-my-2 flex min-h-control items-center hover:text-text"
-        >
-          {tavola.model.brand} {tavola.model.name}
-        </Link>
-        <span aria-hidden className="text-line-strong">
-          /
-        </span>
-        <span>
-          Tavola <span className="tabular text-text">{tavola.number}</span>
-        </span>
-        {/* The way from one drawing to the same system on every other car (story 36). */}
-        {tavola.category && (
-          <Link
-            to="/categories/$slug"
-            params={{ slug: tavola.category.slug }}
-            className="-my-2 flex min-h-control items-center underline-offset-4 hover:text-text hover:underline"
-            data-testid="tavola-category"
-          >
-            {tavola.category.name}
-          </Link>
-        )}
-      </p>
+  /** Whether the parts are the frame under the drawing, rather than a column or the page. */
+  const partsUnderTheDrawing = beside && !threeColumns;
+  const subAssemblies = (
+    <SubAssemblyList
+      key="sub-assemblies"
+      tavolaId={tavola.id}
+      sheet={sheet}
+      selectedId={outlineSelected?.tavolaId === tavolaId ? outlineSelected.id : null}
+      onPoint={pointAtOutline}
+      onSelect={selectOutline}
+      outside={isEditor ? outsideTheirOutlines(sheet) : null}
+      allOutlines={allOutlines}
+    />
+  );
+  const parts = (
+    <TavolaParts
+      key="parts"
+      ref={sheetIndex}
+      tavolaId={tavola.id}
+      positions={positions}
+      selectedPositionId={selectedPosition?.id ?? null}
+      onSelect={goTo}
+      head={panelHead}
+    />
+  );
 
-      <h1 className="mt-2 text-3xl text-balance sm:text-4xl">{tavola.nameIt}</h1>
-      <p className="mt-1 flex flex-wrap items-baseline gap-x-3 text-lg text-muted">
-        <span>{tavola.nameEn}</span>
-        {tavola.nameEnMachineTranslated && <MachineTranslationTag />}
-      </p>
+  return (
+    <div className="tavola-page animate-rise">
+      {/* The sheet's name and where it sits. Beside the drawing's facing page they are one line
+          across the head of the spread, so the drawing starts as high on the screen as it can;
+          on a phone they are the three lines they always were. */}
+      <div className="tavola-head">
+        {/* Where this sheet sits, on one line: the car it belongs to, its number, its Category. */}
+        <p className="tavola-where flex flex-wrap items-baseline gap-x-4 text-lg text-muted">
+          <Link
+            to="/models/$modelId"
+            params={{ modelId: tavola.model.id }}
+            className="-my-2 flex min-h-control items-center hover:text-text"
+          >
+            {tavola.model.brand} {tavola.model.name}
+          </Link>
+          <span aria-hidden className="text-line-strong">
+            /
+          </span>
+          <span>
+            Tavola <span className="tabular text-text">{tavola.number}</span>
+          </span>
+          {/* The way from one drawing to the same system on every other car (story 36). */}
+          {tavola.category && (
+            <Link
+              to="/categories/$slug"
+              params={{ slug: tavola.category.slug }}
+              className="-my-2 flex min-h-control items-center underline-offset-4 hover:text-text hover:underline"
+              data-testid="tavola-category"
+            >
+              {tavola.category.name}
+            </Link>
+          )}
+        </p>
+
+        <div className="tavola-title">
+          <h1 className="text-3xl text-balance sm:text-4xl">{tavola.nameIt}</h1>
+          <p className="flex flex-wrap items-baseline gap-x-3 text-lg text-muted">
+            <span>{tavola.nameEn}</span>
+            {tavola.nameEnMachineTranslated && <MachineTranslationTag />}
+          </p>
+        </div>
+      </div>
       {isEditor && tavola.nameEnMachineTranslated && (
         <ConfirmEnglish
           confirm={async () => {
@@ -511,17 +585,20 @@ export function TavolaPage() {
       {/*
        * **The drawing and the text of the sheet, side by side** — which is the whole of story 44
        * and the reason this is a grid rather than one column. The sheet keeps the larger share
-       * because it is what the member came for; the column beside it is the catalog's facing
-       * page, in the order a hand uses it: the number you already know, then the part you are
-       * reading, then the whole sheet to work down when you know neither.
+       * because it is what the member came for; round it is the catalog's facing page: beside
+       * it the number you already know and the part you are reading, and under it the whole
+       * sheet to work down when you know neither.
        *
        * Below `lg` there is no beside, and pretending otherwise on a phone would give a drawing
        * too small to read a number off and a column too narrow to read a sentence in. The
        * reading is simply the next thing down, which is where a hand scrolls to anyway.
        */}
-      <div className="mt-8 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_var(--width-part-panel)]">
-        {/* The drawing and the tools that change the sheet itself — its scan, which way up it
-            is — travel together, so turning a sheet shows what it did without scrolling to it. */}
+      <div
+        className="tavola-spread mt-8 grid gap-10 lg:mt-4 lg:gap-y-4"
+        data-columns={threeColumns ? '3' : '2'}
+      >
+        {/* The drawing keeps every pixel of height the parts under it do not take. The tools that
+            change the sheet are straight under the spread. */}
         <div ref={drawingColumn} className="drawing-column">
           <DrawingViewer
             ref={view}
@@ -553,6 +630,8 @@ export function TavolaPage() {
                 typed={tavola.typedNumbers}
                 // Placing or moving Marks, the print shows through the discs to aim at.
                 seeThrough={tool.on}
+                paperFrom={tavola.scan?.previewUrl ?? null}
+                inkFrom={tavola.scan?.displayUrl ?? null}
               />
             }
             underlay={
@@ -619,223 +698,235 @@ export function TavolaPage() {
             }
           />
           {tavola.typedNumbers && <TypedUprightByTheClub />}
-          {/* Turning and replacing the scan are an Editor's: a Member reads the sheet as it
-              is, and the archive would refuse them both (issue #221). */}
-          {isEditor && (
-            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-              {/* A sheet scanned on its side is turned here, its Marks with it (issue #34); and
-                  one whose numbers alone run sideways has them typed upright (issue #250). */}
-              {tavola.scan ? (
-                <div className="flex flex-col gap-3">
-                  <ScanTurn tavolaId={tavola.id} />
-                  <TypedNumbersSwitch tavolaId={tavola.id} on={tavola.typedNumbers} />
-                </div>
-              ) : (
-                <span />
-              )}
-              <ScanUpload tavolaId={tavola.id} hasScan={tavola.scan !== null} />
-            </div>
-          )}
         </div>
 
+        {/* The facing page is two panes, and they are plainly two things. What is at the number
+            being read is set on the page itself, in the column beside the drawing and the whole
+            height of it (issue #268). The parts of the sheet are in a frame of their own, which
+            scrolls on its own under a head that stays put: under the drawing, or in a third
+            column where the sheet leaves the room (`useThreeColumns`). Scrolling anywhere else
+            moves the page. Below `lg` there is no beside, and the drawing, the reading and the
+            parts are simply one after the other down the page. */}
         <div
           ref={setPanelHead}
-          // `outline-none`: focused by "Back to the top of the parts" to hand on focus, never
-          // tabbed to, so the whole column is not ringed as if it were a control.
-          className="parts-jump-target relative flex flex-col gap-10 outline-none"
+          // `outline-none`: focused by "Back to the top of the parts" down a phone's page, to
+          // hand on focus, and never tabbed to, so the whole column is not ringed as if it were
+          // a control.
+          className="facing-page-column parts-jump-target min-w-0 outline-none"
           data-testid="part-panel"
         >
           {/* Where the card for a pointed-at circle is shown, over the top of this column and
               level with the sheet, so the drawing itself is never covered. */}
-          <div ref={setBesideHost} className="absolute inset-x-0 top-0 z-5 h-0" />
-          {positions.length > 0 && <PositionJump positions={positions} onJump={goTo} />}
+          <div ref={setBesideHost} className="card-host absolute top-0 z-5 h-0" />
+          <div ref={readingPane} className="facing-reading" data-testid="facing-reading">
+            <div className="flex flex-col gap-10 lg:gap-7">
+              {positions.length > 0 && <PositionJump positions={positions} onJump={goTo} />}
 
-          <PartReading
-            position={selectedPosition}
-            markId={selectedMark?.id ?? null}
-            // What the address asked for when it named nothing this sheet has — a link meant for
-            // another drawing, or a number typed from a bracket that is not on this one. Saying
-            // so beats the neutral invitation to click a circle, which reads as if nothing had
-            // been asked for at all.
-            unknownNumber={selectedPosition === null ? (linked ?? null) : null}
-            tavola={{ number: tavola.number, nameEn: tavola.nameEn, model: tavola.model }}
-            belongsWith={
-              selectedPosition && (
-                <BelongsWith
-                  tavolaId={tavola.id}
-                  sheet={sheet}
-                  position={selectedPosition}
-                  showingSubAssembly={shownSubAssembly !== null}
-                  onShowSubAssembly={showSubAssembly}
-                  // A number in the same Sub-assembly, or one it works with, is reached the way
-                  // every other number in the text is: read it, and take the drawing to it.
-                  onSelect={goTo}
-                />
-              )
-            }
-          />
+              <PartReading
+                position={selectedPosition}
+                markId={selectedMark?.id ?? null}
+                // What the address asked for when it named nothing this sheet has — a link meant for
+                // another drawing, or a number typed from a bracket that is not on this one. Saying
+                // so beats the neutral invitation to click a circle, which reads as if nothing had
+                // been asked for at all.
+                unknownNumber={selectedPosition === null ? (linked ?? null) : null}
+                tavola={{ number: tavola.number, nameEn: tavola.nameEn, model: tavola.model }}
+                belongsWith={
+                  selectedPosition && (
+                    <BelongsWith
+                      tavolaId={tavola.id}
+                      sheet={sheet}
+                      position={selectedPosition}
+                      showingSubAssembly={shownSubAssembly !== null}
+                      onShowSubAssembly={showSubAssembly}
+                      // A number in the same Sub-assembly, or one it works with, is reached the way
+                      // every other number in the text is: read it, and take the drawing to it.
+                      onSelect={goTo}
+                    />
+                  )
+                }
+              />
+            </div>
+            {/* A reading longer than its pane fades out at the pane's foot, so there is plainly
+                more of it to scroll to. At its end the fade is over nothing. */}
+            <div className="facing-more" aria-hidden />
+          </div>
+        </div>
 
-          <SubAssemblyList
-            tavolaId={tavola.id}
-            sheet={sheet}
-            selectedId={outlineSelected?.tavolaId === tavolaId ? outlineSelected.id : null}
-            onPoint={pointAtOutline}
-            onSelect={selectOutline}
-            outside={isEditor ? outsideTheirOutlines(sheet) : null}
-            allOutlines={allOutlines}
-          />
+        <div className="facing-page" data-testid="facing-page">
+          <div className="flex flex-col gap-10">
+            {/* In a frame under the drawing the list is what the frame is for, and its head is
+                the frame's: the parts come first, and the Sub-assemblies after them. Down a
+                phone's page and in a column of their own, the short list of Sub-assemblies is
+                read on the way to the long one. Keyed, so changing places remounts neither. */}
+            {partsUnderTheDrawing ? [parts, subAssemblies] : [subAssemblies, parts]}
 
-          <TavolaParts
-            ref={sheetIndex}
-            tavolaId={tavola.id}
-            positions={positions}
-            selectedPositionId={selectedPosition?.id ?? null}
-            onSelect={goTo}
-            head={panelHead}
-          />
-
-          {/* Last on the facing page, and beside the drawing rather than below it: the numbers
-              it names are numbers to go and work on, and the switch that lights them up has to
-              be where a hand can see what it did. */}
-          <WhatIsLeft
-            progress={progress}
-            selectedPositionId={selectedPosition?.id ?? null}
-            showingGaps={showingGaps}
-            onShowGaps={showGaps}
-            onSelect={goTo}
-          />
+            {/* Last on the facing page, and in the frame by the drawing rather than down the
+                page from it: the numbers it names are numbers to go and work on, and the switch
+                that lights them up has to be where a hand can see what it did. */}
+            <WhatIsLeft
+              progress={progress}
+              selectedPositionId={selectedPosition?.id ?? null}
+              showingGaps={showingGaps}
+              onShowGaps={showGaps}
+              onSelect={goTo}
+            />
+          </div>
         </div>
       </div>
 
-      {/* The tools for marking the drawing come straight after it, so the numbers and the
-          circles they place are one glance apart. */}
-      {tool.on && (
-        <div className="mt-8 flex flex-col gap-8">
-          {/* Drawing or reshaping an outline is the tool's other mode, and while it is on, a
-              click on the drawing is about the outline — so the panel that says a click places
-              a Mark stands aside. */}
-          {!outlineInHand && (
-            <MarkingBar
-              tavolaId={tavola.id}
-              tool={tool}
-              positions={positions}
-              selected={selected}
-              onDeselect={() => open(null)}
-            />
+      {/* Turning and replacing the scan are an Editor's: a Member reads the sheet as it
+          is, and the archive would refuse them both (issue #221). Straight under the drawing and
+          at its left edge, one row of them: they are pressed once for a sheet and then never
+          again, and in the drawing's own column they took a tenth of its height for good. */}
+      {isEditor && (
+        <div className="mt-4 flex flex-wrap items-start gap-x-6 gap-y-2">
+          {/* A sheet scanned on its side is turned here, its Marks with it (issue #34); and
+              one whose numbers alone run sideways has them typed upright (issue #250). */}
+          {tavola.scan && (
+            <>
+              <ScanTurn tavolaId={tavola.id} />
+              <TypedNumbersSwitch tavolaId={tavola.id} on={tavola.typedNumbers} />
+            </>
           )}
-          <OutlinePanel tool={outlining} subAssemblies={sheet.subAssemblies} />
+          <ScanUpload tavolaId={tavola.id} hasScan={tavola.scan !== null} />
         </div>
       )}
 
-      <div className="mt-8">
-        <PositionList
-          positions={positions}
-          selectedPositionId={selectedPosition?.id ?? null}
-          onSelect={(position) => {
-            setOutlineSelected(null);
-            open(position);
-          }}
-          picking={
-            tool.selecting
-              ? {
-                  picked: tool.picked,
-                  onPick: (position, how) => tool.pick(position, positions, how),
-                }
-              : null
-          }
-          // A drawing nobody has scanned is not a drawing anybody can click, so the tool that
-          // works by clicking it is not offered. Nor to a Member: every press of it is a write the
-          // archive would refuse them.
-          action={
-            isEditor && tavola.scan && !tool.on ? (
-              <Button variant="outline" onClick={() => tool.start(positions.at(-1)?.number)}>
-                Mark positions
-              </Button>
-            ) : null
-          }
-        />
-      </div>
+      {/* Everything under the spread is read and typed in, and keeps the width every other
+          page is read at; only the drawing and its facing page take the whole window. */}
+      <div className="page-column">
+        {/* The tools for marking the drawing come straight after it, so the numbers and the
+          circles they place are one glance apart. */}
+        {tool.on && (
+          <div className="mt-8 flex flex-col gap-8">
+            {/* Drawing or reshaping an outline is the tool's other mode, and while it is on, a
+              click on the drawing is about the outline — so the panel that says a click places
+              a Mark stands aside. */}
+            {!outlineInHand && (
+              <MarkingBar
+                tavolaId={tavola.id}
+                tool={tool}
+                positions={positions}
+                selected={selected}
+                onDeselect={() => open(null)}
+              />
+            )}
+            <OutlinePanel tool={outlining} subAssemblies={sheet.subAssemblies} />
+          </div>
+        )}
 
-      {/* Reading is beside the drawing; recording is a panel an Editor opened, under it. There
+        <div className="mt-8">
+          <PositionList
+            positions={positions}
+            selectedPositionId={selectedPosition?.id ?? null}
+            titles={numberTitles}
+            onSelect={(position) => {
+              setOutlineSelected(null);
+              open(position);
+            }}
+            picking={
+              tool.selecting
+                ? {
+                    picked: tool.picked,
+                    onPick: (position, how) => tool.pick(position, positions, how),
+                  }
+                : null
+            }
+            // A drawing nobody has scanned is not a drawing anybody can click, so the tool that
+            // works by clicking it is not offered. Nor to a Member: every press of it is a write the
+            // archive would refuse them.
+            action={
+              isEditor && tavola.scan && !tool.on ? (
+                <Button variant="outline" onClick={() => tool.start(positions.at(-1)?.number)}>
+                  Mark positions
+                </Button>
+              ) : null
+            }
+          />
+        </div>
+
+        {/* Reading is beside the drawing; recording is a panel an Editor opened, under it. There
           is nothing to record until a number has been chosen, and a Member records nothing: the
           API would refuse them, so they are not offered the forms. */}
-      {isEditor && selectedPosition && (
-        <div className="mt-12 flex flex-col gap-8">
-          <ListingPanel tavolaId={tavola.id} position={selectedPosition} positions={positions} />
-          {/* What sits *at* the number, then what goes *with* it — in that order, because a
+        {isEditor && selectedPosition && (
+          <div className="mt-12 flex flex-col gap-8">
+            <ListingPanel tavolaId={tavola.id} position={selectedPosition} positions={positions} />
+            {/* What sits *at* the number, then what goes *with* it — in that order, because a
               number nobody has recorded a Part at is rarely one anybody is grouping yet.
               Keyed by the Position, so a name half-typed at one number, or a link half chosen
               at it, does not follow the Editor to the next one. */}
-          <BelongsWithPanel
-            key={selectedPosition.id}
-            tavolaId={tavola.id}
-            sheet={sheet}
-            position={selectedPosition}
-          />
-        </div>
-      )}
-
-      {checkingOpen && checking.data && (
-        <div className="mt-16">
-          <CheckingSheets
-            tavolaId={tavola.id}
-            tableSheets={tavola.tableSheets}
-            checking={checking.data}
-            positions={positions}
-            highlighted={followed?.tavolaId === tavola.id ? followed : null}
-          />
-        </div>
-      )}
-      {!checkingOpen && tavola.tableSheets.length > 0 && (
-        <div className="mt-12">
-          <TableSheets tableSheets={tavola.tableSheets} />
-        </div>
-      )}
-
-      {/* An evening's transcription, rather than one number's. It is below the sheet's own list
-          of numbers because it is what an Editor turns to when working from a catalog page
-          instead of from the drawing — and it is a panel per sheet, deliberately, since what it
-          takes is one drawing's worth of rows and nothing wider (ADR 0005). */}
-      {isEditor && (
-        <div className="mt-12">
-          <BulkPaste tavolaId={tavola.id} />
-        </div>
-      )}
-
-      {/* Only for a Published drawing with something to copy, or one already shown: a Sample is
-          the factory's drawing, and an Administrator alone is told whether it is one. At the foot
-          of the page, away from the tools that work on the drawing: it is about who may read the
-          sheet, not about what is on it, and its buttons read wrongly next to theirs. */}
-      {isAdministrator &&
-        tavola.state === 'published' &&
-        tavola.sample !== undefined &&
-        (tavola.scan || tavola.sample) && (
-          <div className="mt-12">
-            <ShowToVisitors
-              sample={tavola.sample}
-              ended={tavola.endedSample ?? null}
-              picking={picking}
-              onPick={() => {
-                visitors.show.reset();
-                setPickingFor(tavolaId);
-                // The panel is at the foot of the page, and the number is picked on the drawing.
-                const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                drawingColumn.current?.scrollIntoView({
-                  block: 'start',
-                  behavior: still ? 'auto' : 'smooth',
-                });
-              }}
-              onCancel={() => setPickingFor(null)}
-              actions={visitors}
+            <BelongsWithPanel
+              key={selectedPosition.id}
+              tavolaId={tavola.id}
+              sheet={sheet}
+              position={selectedPosition}
             />
           </div>
         )}
 
-      <div className="mt-16 grid gap-12 sm:grid-cols-2">
-        <Provenance provenance={tavola.provenance} />
-        {isEditor && (
-          <FileUnder tavolaId={tavola.id} modelId={tavola.model.id} category={tavola.category} />
+        {checkingOpen && checking.data && (
+          <div className="mt-16">
+            <CheckingSheets
+              tavolaId={tavola.id}
+              tableSheets={tavola.tableSheets}
+              checking={checking.data}
+              positions={positions}
+              highlighted={followed?.tavolaId === tavola.id ? followed : null}
+            />
+          </div>
         )}
+        {!checkingOpen && tavola.tableSheets.length > 0 && (
+          <div className="mt-12">
+            <TableSheets tableSheets={tavola.tableSheets} />
+          </div>
+        )}
+
+        {/* An evening's transcription, rather than one number's. It is below the sheet's own list
+          of numbers because it is what an Editor turns to when working from a catalog page
+          instead of from the drawing — and it is a panel per sheet, deliberately, since what it
+          takes is one drawing's worth of rows and nothing wider (ADR 0005). */}
+        {isEditor && (
+          <div className="mt-12">
+            <BulkPaste tavolaId={tavola.id} />
+          </div>
+        )}
+
+        {/* Only for a Published drawing with something to copy, or one already shown: a Sample is
+          the factory's drawing, and an Administrator alone is told whether it is one. At the foot
+          of the page, away from the tools that work on the drawing: it is about who may read the
+          sheet, not about what is on it, and its buttons read wrongly next to theirs. */}
+        {isAdministrator &&
+          tavola.state === 'published' &&
+          tavola.sample !== undefined &&
+          (tavola.scan || tavola.sample) && (
+            <div className="mt-12">
+              <ShowToVisitors
+                sample={tavola.sample}
+                ended={tavola.endedSample ?? null}
+                picking={picking}
+                onPick={() => {
+                  visitors.show.reset();
+                  setPickingFor(tavolaId);
+                  // The panel is at the foot of the page, and the number is picked on the drawing.
+                  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                  drawingColumn.current?.scrollIntoView({
+                    block: 'start',
+                    behavior: still ? 'auto' : 'smooth',
+                  });
+                }}
+                onCancel={() => setPickingFor(null)}
+                actions={visitors}
+              />
+            </div>
+          )}
+
+        <div className="mt-16 grid gap-12 sm:grid-cols-2">
+          <Provenance provenance={tavola.provenance} />
+          {isEditor && (
+            <FileUnder tavolaId={tavola.id} modelId={tavola.model.id} category={tavola.category} />
+          )}
+        </div>
       </div>
     </div>
   );

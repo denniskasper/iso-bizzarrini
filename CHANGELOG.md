@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.20.0](https://github.com/denniskasper/iso-bizzarrini/compare/v0.19.0...v0.20.0) (2026-12-15)
+
+
+### New
+
+* **web:** a circle on a drawing is a quiet ring until it is pointed at ([269939a](https://github.com/denniskasper/iso-bizzarrini/commit/269939ab8a8826e0fd148f173d98d0b734281d25))
+* **web:** a drawing's page takes the whole window, with its parts beside it ([269939a](https://github.com/denniskasper/iso-bizzarrini/commit/269939ab8a8826e0fd148f173d98d0b734281d25))
+* **web:** a link to a number opens the list of parts at that number ([269939a](https://github.com/denniskasper/iso-bizzarrini/commit/269939ab8a8826e0fd148f173d98d0b734281d25))
+* **web:** a number typed upright looks like the factory's print beside it ([269939a](https://github.com/denniskasper/iso-bizzarrini/commit/269939ab8a8826e0fd148f173d98d0b734281d25))
+* **web:** every number of a drawing in one compact table that says what sits at each ([269939a](https://github.com/denniskasper/iso-bizzarrini/commit/269939ab8a8826e0fd148f173d98d0b734281d25))
+* **web:** the panels an Editor records in say what they record ([269939a](https://github.com/denniskasper/iso-bizzarrini/commit/269939ab8a8826e0fd148f173d98d0b734281d25))
+* **web:** the parts of a sheet are under its drawing, and a part is read in a whole column ([c6f72b5](https://github.com/denniskasper/iso-bizzarrini/commit/c6f72b5c4f43abade6e8d206a06f76ed1df50160)), refs [#268](https://github.com/denniskasper/iso-bizzarrini/issues/268)
+
+
+### Fixed
+
+* **web:** a pointer lying still no longer takes the card from the circle the keyboard is on ([269939a](https://github.com/denniskasper/iso-bizzarrini/commit/269939ab8a8826e0fd148f173d98d0b734281d25))
+* **web:** an Administrator who may propose keeps a one-line header at a desk ([269939a](https://github.com/denniskasper/iso-bizzarrini/commit/269939ab8a8826e0fd148f173d98d0b734281d25))
+
 ## [0.19.0](https://github.com/denniskasper/iso-bizzarrini/compare/v0.18.0...v0.19.0) (2026-11-07)
 
 
