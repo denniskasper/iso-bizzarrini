@@ -25,6 +25,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Only what a checkout needs. A job that needs more says so itself.
+permissions:
+  contents: read
+
 env:
   # Both seams run against a real Postgres. Nothing of ours is mocked in either.
   TEST_DATABASE_URL: postgres://ricambi:ricambi@localhost:5432/ricambi_test
