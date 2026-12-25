@@ -24,7 +24,7 @@
     "proposals:fetch": "tsx src/cli/fetch-proposals.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.137.0",
+    "@anthropic-ai/sdk": "^1.25.0",
     "@ricambi/contracts": "workspace:*",
     "drizzle-orm": "^0.45.2",
     "express": "^5.1.0",
