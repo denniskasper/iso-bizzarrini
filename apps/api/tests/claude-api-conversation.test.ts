@@ -198,7 +198,7 @@ describe('a Proposal’s conversation with Claude through an API key', () => {
     ]);
 
     const [request] = api.received;
-    expect(request?.headers['x-api-key']).toBe(KEY);
+    expect(request?.headers.authorization).toBe(`Bearer ${KEY}`);
     expect(request?.body).toMatchObject({ model: 'claude-sonnet-5-5', stream: true });
     expect(request?.body.output_config?.effort).toBe('high');
   });
