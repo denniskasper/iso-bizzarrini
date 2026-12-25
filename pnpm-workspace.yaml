@@ -3,3 +3,7 @@ packages:
   - packages/*
 allowBuilds:
   esbuild: true
+# drizzle-kit still pulls in the deprecated @esbuild-kit, which pins an esbuild with an open
+# advisory; remove once it no longer does
+overrides:
+  '@esbuild-kit/core-utils>esbuild': ^0.25.4
